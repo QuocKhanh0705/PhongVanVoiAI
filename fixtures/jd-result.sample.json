@@ -1,0 +1,32 @@
+{
+  "company": "Công ty Mẫu",
+  "role": "Tester",
+  "level": "Junior",
+  "keywords": [
+    { "name": "regression testing", "importance": "must", "isExisting": true, "suggestions": [] },
+    {
+      "name": "API testing",
+      "importance": "must",
+      "isExisting": false,
+      "suggestions": [
+        {
+          "question": "Khi test một API, bạn kiểm tra những gì ngoài status code?",
+          "answer": "Kiểm tra nội dung và kiểu dữ liệu của response, header, thời gian phản hồi, phân quyền, và các trường hợp dữ liệu vào sai.",
+          "difficulty": "medium"
+        }
+      ]
+    },
+    {
+      "name": "Jira",
+      "importance": "nice",
+      "isExisting": false,
+      "suggestions": [
+        {
+          "question": "Một bug report tốt trên Jira cần có những gì?",
+          "answer": "Tiêu đề rõ, môi trường, các bước tái hiện, kết quả thực tế, kết quả mong đợi, mức độ nghiêm trọng và bằng chứng đi kèm.",
+          "difficulty": "basic"
+        }
+      ]
+    }
+  ]
+}

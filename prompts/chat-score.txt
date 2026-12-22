@@ -1,0 +1,54 @@
+Buổi phỏng vấn đã kết thúc. Hãy chấm điểm và tạo nội dung file .md để tôi nạp vào app.
+
+Chấm mỗi câu chính theo 5 tiêu chí, số nguyên từ 1 đến 5, so với kỳ vọng của đúng cấp độ:
+- knowledge: 1 = sai khái niệm chính, 5 = đúng và nêu được trường hợp ngoại lệ.
+- depth: 1 = chỉ nêu định nghĩa, 5 = có ví dụ thật và lý do lựa chọn.
+- clarity: 1 = rời rạc, 5 = có cấu trúc, đi thẳng vào ý.
+- relevance: 1 = lạc đề, 5 = trả lời đúng điều được hỏi.
+- confidence: 1 = nhiều từ rào đón, 5 = khẳng định rõ. Chỉ xét cách viết.
+
+Nội dung file, đúng thứ tự: tiêu đề và thông tin phiên; Tổng quan; Ưu điểm; Khuyết điểm; Kiến thức cần nắm lại; Lịch sử đối thoại nguyên văn; Dữ liệu.
+
+Quy tắc:
+- Chấm thẳng thắn. Mỗi ưu điểm và khuyết điểm ghi rõ số câu, ví dụ "(câu 2)".
+- Mỗi dòng lời thoại trong Lịch sử đối thoại bắt đầu bằng "> ".
+- Câu tôi bỏ qua: status "skipped", scores null, score 0. Không đưa vào câu tôi chưa kịp trả lời khi dừng.
+- score = (knowledge*35 + depth*20 + clarity*20 + relevance*15 + confidence*10) / 5, làm tròn. overallScore = trung bình score.
+- keywords: 1-3 thuật ngữ ngắn cho mỗi câu. toReview: một câu nói điều cần ôn, hoặc chuỗi rỗng.
+- Giữ nguyên null ở những trường đã ghi null trong mẫu. Bạn không đo được chúng, đừng đoán.
+- endReason: "completed" nếu hỏi đủ câu, "user_stopped" nếu tôi dừng sớm.
+- Đặt toàn bộ nội dung file trong một khối mã mở và đóng bằng bốn dấu ````, để khối ```json bên trong không bị vỡ. Nếu tạo được file tải về thì tạo thêm file .md cùng nội dung.
+
+Phần Dữ liệu là đúng một khối ```json theo mẫu sau, đủ mọi câu:
+```json
+{
+  "schemaVersion": "1.0",
+  "sessionId": null,
+  "industry": "{{industry}}",
+  "role": "{{role}}",
+  "level": "{{level}}",
+  "language": "{{languageCode}}",
+  "aiTool": "tên công cụ bạn đang chạy, ví dụ ChatGPT hoặc Claude",
+  "startedAt": null,
+  "endedAt": null,
+  "endReason": "completed",
+  "plannedQuestions": {{totalQuestions}},
+  "overallScore": 0,
+  "strengths": [],
+  "weaknesses": [],
+  "questions": [
+    {
+      "no": 1,
+      "question": "",
+      "keywords": [""],
+      "status": "answered",
+      "scores": { "knowledge": 1, "depth": 1, "clarity": 1, "relevance": 1, "confidence": 1 },
+      "score": 20,
+      "wordCount": null,
+      "responseSeconds": null,
+      "hedgeCount": null,
+      "toReview": ""
+    }
+  ]
+}
+```
