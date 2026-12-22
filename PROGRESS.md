@@ -27,3 +27,22 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 4. `interview_chat_mode.md` không có `startedAt` nên web hỏi ngày (B3-02); id = `chat-` + 16 ký tự đầu SHA-256 của khối JSON (`02` mục 3).
 
 **Còn vướng:** không.
+
+## T01. Khung dự án — xong
+
+**Bằng chứng**
+
+- `npm run check` → tsc, eslint (0 cảnh báo), Vitest `1 passed`.
+- `npm run build` → `dist/index.html`, `dist/assets/*.js`. `npm run build:interview` → `artifact/interview.html` một file.
+- `npm run e2e` → `2 passed` (web mở được, Phần A mở được; Playwright tự chạy `vite` cho cả hai).
+- `git check-ignore -v interview_a.md` → trúng `.gitignore:13`; `git check-ignore fixtures/interview_chat_mode.md` → không trúng.
+
+**Phiên bản cài (bản ổn định mới nhất lúc cài):** Vite 8, React 19, React Router 8 (`react-router`, đã có `HashRouter`), TypeScript 6, zod 4, Dexie 4, Chart.js 4, marked 18, DOMPurify 3, Vitest 5, Playwright 1.66, ESLint 10.
+
+**Quyết định tự đưa ra**
+
+- `scripts/run.mjs`: chạy Vitest/Playwright với chữ ổ đĩa viết hoa. Trên Windows, mở thư mục bằng `d:\` làm Vitest nạp hai bản module (`Cannot read properties of undefined (reading 'config')`). Không thêm thư viện.
+- `.gitattributes` đặt `eol=lf` để fixture và prompt không bị đổi sang CRLF trên Windows.
+- Phần A: alias `@mock` trỏ tới `mockAI.ts` khi chạy dev hoặc build mode `e2e` (ra `artifact/.test/`, bị gitignore), trỏ tới `mockAI.stub.ts` khi build thật, để artifact không chứa MockAI.
+- ESLint chặn `src/core` import React/Dexie/DOM và dùng `window`, `document`, `localStorage`.
+- `index.html` có CSP `connect-src 'self'` (chặn request ra tên miền khác, luật cứng 6). `ws://localhost:*` chỉ để Vite dev.

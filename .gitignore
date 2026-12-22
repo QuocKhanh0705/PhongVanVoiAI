@@ -1,0 +1,15 @@
+node_modules/
+dist/
+artifact/.test/
+test-results/
+playwright-report/
+blob-report/
+*.log
+.DS_Store
+.vscode/
+.claude/settings.local.json
+
+# Dữ liệu thật của người dùng: không bao giờ commit (luật cứng 7)
+interview_*.md
+interview-coach-backup_*.json
+!fixtures/**
