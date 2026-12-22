@@ -57,3 +57,21 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 
 - Thông báo lỗi zod dùng locale tiếng Việt có sẵn trong zod 4 (`z.locales.vi()`), không thêm thư viện.
 - `fold()` bỏ dấu (kể cả `đ`) cho tìm kiếm không dấu; `slugify()` dựa trên `fold()` cho `sessionId` và tên file.
+
+## T03. Lưu trữ — xong
+
+**Bằng chứng:** `npm run check` → `Test Files 4 passed, Tests 30 passed`. `tests/unit/db.test.ts` (fake-indexeddb):
+- "xuất rồi nhập vào database trống cho dữ liệu y hệt, không kèm dữ liệu mẫu"
+- "file hỏng không làm thay đổi gì": JSON hỏng, sai schema, keyword tham chiếu không tồn tại, id lặp, và lỗi giữa transaction (giả lỗi khi ghi câu chuyện sau khi đã ghi ghi chú) → dữ liệu y nguyên.
+- "ba cách xử lý trùng: giữ cũ, thay thế, giữ cả hai"
+- "keyword khớp theo tên chuẩn hóa, không theo id", gộp keyword, một chuỗi chỉ thuộc một keyword, nhắc sao lưu 7 ngày.
+
+**Đã làm:** `src/db/db.ts` (Dexie, version 1), `src/db/repo.ts` (mọi ghi trong transaction, cập nhật `lastChangeAt`, lỗi trình duyệt đổi thành `StorageError` với câu "Không lưu được"), `src/db/backup.ts`. Thêm `src/core/dates.ts`, `src/core/srs.ts` (tạo ghi chú cần `srsStep`, `dueDate` theo bảng mục 6).
+
+**Quyết định tự đưa ra**
+
+- "Giữ cả hai" chỉ áp dụng cho ghi chú và câu chuyện (theo B1-06); với keyword, JD, phiên thì "giữ cả hai" hành xử như "giữ bản cũ".
+- Cài đặt trong file sao lưu chỉ được áp dụng khi chọn Thay thế; ngoại lệ: nếu web chưa có link artifact thì lấy link trong file.
+- Đổi tên keyword thì tên cũ thành tên đồng nghĩa, để phiên cũ vẫn quy đổi được.
+- Đổi cài đặt (theme, link) không tính là "thay đổi dữ liệu" cho nhắc sao lưu. Nhập dữ liệu mẫu cũng không.
+- Không đánh index cho `isSample` (IndexedDB không index boolean), lọc thủ công.
