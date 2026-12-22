@@ -6,6 +6,7 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { NotesPage } from './features/notes/NotesPage';
 import { JobsPage } from './features/jobs/JobsPage';
 import { JobDetailPage } from './features/jobs/JobDetailPage';
+import { SessionDetailPage } from './features/dashboard/SessionDetailPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 
 function NotFound() {
@@ -23,6 +24,7 @@ export function App() {
               <Route path="notes" element={<NotesPage />} />
               <Route path="jobs" element={<JobsPage />} />
               <Route path="jobs/:id" element={<JobDetailPage />} />
+              <Route path="sessions/:id" element={<SessionDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
             </Route>

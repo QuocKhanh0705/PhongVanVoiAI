@@ -120,3 +120,19 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Bước 3 mở khi đã bấm "Sao chép prompt" hoặc "Tôi đã chạy prompt" (phòng khi trình duyệt chặn clipboard).
 - Kết quả quét tạo keyword mới cho cả nhóm Chưa có (JD cần `keywordId`). Các keyword này chỉ bị "Dọn" khi không còn JD nào dùng.
 - Mức sẵn sàng hiển thị kèm "x/y keyword có ghi chú Đã nắm" để rõ cách tính.
+
+## T07. Nạp phiên và lịch sử — xong
+
+**Bằng chứng:** `npx playwright test sessions` → 3 passed:
+- "nạp cùng lúc ba file": 2 file `data-status="added"`, `interview_invalid_score.md` báo "Dữ liệu chưa đúng: Câu 1: điểm knowledge phải là số nguyên 1-5. Hãy nhờ AI xuất lại file."; file khung chat hỏi ngày (mặc định hôm nay); nạp lại hỏi "Thay thế / Bỏ qua"; dán lại nội dung file khung chat ra cùng id nên vẫn hỏi trùng; chi tiết phiên hiện "Điểm đã được tính lại." và 31/100; xóa có Hoàn tác; axe không lỗi.
+- "file chứa `<img src=x onerror=...>`": không chạy mã (`window.__xss` vẫn `undefined`), không có `img`/`script` trong trang, không có request nào ra ngoài `localhost` (kể cả ảnh Markdown trỏ tới example.com).
+- "dữ liệu mẫu có nhãn riêng và xóa bằng một nút".
+- `tests/unit/sessions.test.ts`: id `chat-` + 16 ký tự băm ổn định, câu lỗi theo mã, từ chối file > 5 MB.
+
+**Đã làm:** `src/core/sessions.ts`, `src/ui/markdown.ts` (marked + DOMPurify, cấm ảnh/nhúng/style), `src/features/dashboard/{SessionImporter,History,SessionDetailPage,sampleData}.tsx`.
+
+**Quyết định tự đưa ra**
+
+- `StoredSession.date` của file khung chat lưu dạng `YYYY-MM-DD` người dùng chọn.
+- Trong DOMPurify cấm thẻ `img`, `video`, `iframe`, `svg`, `style`... để file .md không kéo tài nguyên từ tên miền khác (luật cứng 6).
+- Dữ liệu mẫu gồm 3 phiên IT Tester do agent soạn, `aiTool` = "Dữ liệu mẫu", nhãn "Mẫu". Nạp hoặc xóa dữ liệu mẫu không tính là thay đổi dữ liệu.
