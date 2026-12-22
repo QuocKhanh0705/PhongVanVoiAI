@@ -334,3 +334,17 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Sửa test cũ `tests/e2e/sessions.spec.ts`: test phụ thuộc ngày chạy (file khung chat lấy ngày hôm nay làm mặc định, sang ngày 23/12 thì thứ tự lịch sử đổi và test mở nhầm phiên). Cố định đồng hồ trong test về ngày của fixture; điều kiện kiểm tra giữ nguyên.
 
 **Chưa kiểm (cần tài khoản người dùng):** micro bên trong artifact trên claude.ai với capability `speech`.
+
+## T31. So CV với JD — xong
+
+**Bằng chứng**
+
+- `tests/unit/jd.test.ts` thêm 2 test: prompt `cv-jd.txt` điền đủ JD và CV, không còn `{{`, chữ `{{...}}` nằm trong CV không bị điền lại; kiểm độ dài CV (100 đến 20.000 ký tự).
+- `tests/e2e/cv.spec.ts` 4 test qua: CV ngắn báo lỗi, không tạo prompt; prompt chứa JD và CV, sao chép đúng; sau khi tạo prompt, đọc toàn bộ IndexedDB và `localStorage` của trang: có JD, không có chuỗi đánh dấu trong CV; URL không chứa CV; file sao lưu xuất từ Cài đặt không chứa CV; quay lại trang JD thì ô CV trống; "Xóa CV" làm trống ô và prompt; sáng và tối 360 px không cuộn ngang, axe không lỗi.
+- `npm run check` → 124 passed. `npm run e2e` → 59 passed.
+- Đã chụp và xem thẻ "So CV với JD": sáng 1280, tối 360.
+
+**Quyết định tự đưa ra**
+
+- Thẻ "So CV với JD" ở cuối trang chi tiết JD, dùng nội dung JD đã lưu. CV chỉ nằm trong state của React; không tự lưu nháp.
+- Nhắc xóa số điện thoại, địa chỉ, email trước khi dán, giống lời nhắc khi quét JD.

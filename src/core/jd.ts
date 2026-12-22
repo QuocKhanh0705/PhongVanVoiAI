@@ -120,3 +120,19 @@ export function jobKeywordLines(job: Job, keywords: readonly Keyword[]): string 
     .filter((x): x is string => !!x)
     .join('\n');
 }
+
+// ---------- So CV với JD (B2-10). CV không được lưu ở bất kỳ đâu. ----------
+
+export const CV_MIN = 100;
+export const CV_MAX = 20_000;
+
+export function cvLengthError(cv: string): string | null {
+  const n = cv.trim().length;
+  if (n < CV_MIN) return `CV cần ít nhất ${CV_MIN} ký tự (hiện có ${n}).`;
+  if (n > CV_MAX) return `CV tối đa ${CV_MAX.toLocaleString('vi-VN')} ký tự (hiện có ${n.toLocaleString('vi-VN')}).`;
+  return null;
+}
+
+export function buildCvPrompt(template: string, jd: string, cv: string): string {
+  return fillTemplate(template, { jobDescription: jd.trim(), cv: cv.trim() });
+}

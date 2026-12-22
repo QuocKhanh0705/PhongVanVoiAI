@@ -12,6 +12,7 @@ import { formatDateVi } from '../../core/dates';
 import { EMPTY_NOTE_FORM, NoteFormDrawer } from '../notes/NoteFormDrawer';
 import { masteryTone } from '../notes/NotesPage';
 import { JobCountdown } from './JobCountdown';
+import { CvCompare } from './CvCompare';
 
 type Draft = { keyword: string; suggestion?: Job['suggestions'][number] };
 
@@ -107,6 +108,8 @@ export function JobDetailPage() {
             )}
           </Card>
         </div>
+
+        <CvCompare key={`cv-${job.id}`} jd={job.content} />
       </div>
 
       {draft && (

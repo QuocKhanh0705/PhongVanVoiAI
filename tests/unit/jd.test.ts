@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { buildJobView, buildScanPrompt, extractJson, jdLengthError, jobKeywordLines, parseJdResult, JdParseError } from '../../src/core/jd';
-import { fillTemplate, TemplateError } from '../../src/core/prompt';
+import { buildCvPrompt, buildJobView, buildScanPrompt, cvLengthError, extractJson, jdLengthError, jobKeywordLines, parseJdResult, JdParseError } from '../../src/core/jd';
+import { fillTemplate, templateVars, TemplateError } from '../../src/core/prompt';
 import type { Job, Keyword, Note } from '../../src/core';
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -73,5 +73,22 @@ describe('nhóm Đã có / Chưa có', () => {
   });
   it('keyword cho Phần A: must trước', () => {
     expect(jobKeywordLines(job, keywords)).toBe('regression testing\nAPI testing\nJira');
+  });
+});
+
+describe('so CV với JD', () => {
+  const tpl = readFileSync(new URL('../../prompts/cv-jd.txt', import.meta.url), 'utf8');
+  it('điền đủ JD và CV, không còn {{; CV có {{...}} không bị điền lại', () => {
+    const cv = 'Nguyễn A, 2 năm kiểm thử. Có viết {{jobDescription}} trong CV. '.repeat(3);
+    const p = buildCvPrompt(tpl, '  JD mẫu tuyển Tester  ', cv);
+    expect(p).toContain('JD mẫu tuyển Tester');
+    expect(p).toContain('Có viết {{jobDescription}} trong CV.');
+    expect(p.split('{{jobDescription}}').length).toBe(4); // chỉ còn chữ trong CV
+    expect(templateVars(tpl).sort()).toEqual(['cv', 'jobDescription']);
+  });
+  it('kiểm độ dài CV', () => {
+    expect(cvLengthError('ngắn')).toMatch(/CV cần ít nhất 100 ký tự/);
+    expect(cvLengthError('x'.repeat(100))).toBe(null);
+    expect(cvLengthError('x'.repeat(20_001))).toMatch(/CV tối đa/);
   });
 });
