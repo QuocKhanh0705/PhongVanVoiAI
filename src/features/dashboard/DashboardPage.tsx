@@ -7,6 +7,7 @@ import { useToast } from '../../ui/Toast';
 import { History } from './History';
 import { SessionImporter, useSessionImporter } from './SessionImporter';
 import { buildSampleSessions } from './sampleData';
+import { StartInterviewDialog } from './StartInterviewDialog';
 import { AnswerStyleCard, Filters, KeywordBars, RadarCard, StatTiles, TrendCard, WeakCards } from './Sections';
 import {
   answerStyle, filterSessions, overview, radar, trend, weakKeywords, DEFAULT_DASHBOARD_FILTER, type DashboardFilter,
@@ -19,6 +20,7 @@ export function DashboardPage() {
   const keywords = useLive(() => repo.listKeywords(), []);
   const notes = useLive(() => repo.listNotes(), []);
   const importer = useSessionImporter();
+  const [startOpen, setStartOpen] = useState(false);
   const [filter, setFilter] = useState<DashboardFilter>(DEFAULT_DASHBOARD_FILTER);
   const roles = useMemo(() => [...new Set((sessions ?? []).map((s) => s.data.role))].sort((a, b) => a.localeCompare(b, 'vi')), [sessions]);
   const stats = useMemo(() => {
@@ -54,8 +56,10 @@ export function DashboardPage() {
       <div className="page-head">
         <h1>Dashboard</h1>
         <div className="row">
+          <Button variant="primary" onClick={() => setStartOpen(true)}>Bắt đầu phỏng vấn</Button>
           <SessionImporter importer={importer} />
         </div>
+        {startOpen && <StartInterviewDialog onClose={() => setStartOpen(false)} onPaste={() => importer.setPasteOpen(true)} />}
       </div>
       {!sessions ? <p>Đang tải...</p> : sessions.length === 0 ? (
         <Card title="Bắt đầu" className="empty" headingLevel={2}>

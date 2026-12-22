@@ -156,3 +156,15 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - "Điểm theo keyword" vẽ bằng thanh HTML thay vì canvas: đọc được bằng trình đọc màn hình mà không cần bảng phụ. Thanh dưới 60 điểm màu `--review`, kèm ghi chú bằng chữ và nhãn ẩn "cần ôn/ôn gấp".
 - Radar: "trung bình các phiên trước" = trung bình mọi câu đã trả lời của các phiên trước trong bộ lọc.
 - Nhãn "Tự tin" trên web ghi "(đo qua cách viết)". File `.md` giữ nhãn "Tự tin (qua cách viết)" của `buildMarkdown` tham chiếu để không đổi chuẩn file.
+
+## T09. Bắt đầu phỏng vấn trong khung chat — xong
+
+**Bằng chứng:** `npx playwright test chat-mode` → 2 passed: thiếu cấp độ thì nút sao chép bị khóa; prompt phỏng vấn và prompt chấm điểm sao chép ra không còn `{{`; dán `interview_chat_mode.md` qua nút "Dán kết quả" thì nạp được (điểm 31); link artifact phải bắt đầu bằng `https://claude.ai/`, có link thì hiện nút "Mở phòng phỏng vấn". `tests/unit/chatPrompts.test.ts`: khối JSON mẫu trong prompt chấm vẫn là JSON hợp lệ khi vị trí có dấu `"` (escape JSON), mọi biến của mẫu đều được điền. `npm run check` qua. Đã xem hộp thoại ở 360 px tối.
+
+**Đã làm:** `src/core/interviewSetup.ts` (schema thiết lập, đọc ô keyword, dựng hai prompt; dùng chung với Phần A), `src/features/dashboard/StartInterviewDialog.tsx`.
+
+**Quyết định tự đưa ra**
+
+- Cấp độ không có mặc định (A-01 bắt buộc chọn), ngành mặc định IT, vị trí Tester, 5 câu, tiếng Việt.
+- Ô phong cách (A-12, bản 2) có luôn vì prompt khung chat đã có chỗ `{{style}}`; mặc định Thân thiện.
+- Ô keyword bỏ gạch đầu dòng ("- ", "1. ") nhưng giữ số ở đầu keyword (ví dụ "3D testing").

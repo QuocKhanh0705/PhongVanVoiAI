@@ -18,6 +18,7 @@ export function useSessionImporter() {
   const confirm = useConfirm();
   const [outcomes, setOutcomes] = useState<Outcome[]>([]);
   const [busy, setBusy] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [dateAsk, setDateAsk] = useState<{ name: string; resolve: (d: string | null) => void } | null>(null);
 
   const askDate = (name: string) => new Promise<string | null>((resolve) => setDateAsk({ name, resolve }));
@@ -77,7 +78,7 @@ export function useSessionImporter() {
       }}
     />
   );
-  return { importFiles, importText, outcomes, clearOutcomes: () => setOutcomes([]), busy, dateDialog };
+  return { importFiles, importText, outcomes, clearOutcomes: () => setOutcomes([]), busy, dateDialog, pasteOpen, setPasteOpen };
 }
 
 function DateDialog({ name, onDone }: { name: string; onDone: (d: string | null) => void }) {
@@ -97,9 +98,8 @@ function DateDialog({ name, onDone }: { name: string; onDone: (d: string | null)
 
 /** Nút Nạp file và Dán nội dung, kèm kết quả nạp. Kéo file vào bất kỳ đâu trên trang đều nạp được. */
 export function SessionImporter({ importer }: { importer: ReturnType<typeof useSessionImporter> }) {
-  const { importFiles, outcomes, clearOutcomes, dateDialog } = importer;
+  const { importFiles, outcomes, clearOutcomes, dateDialog, pasteOpen, setPasteOpen } = importer;
   const input = useRef<HTMLInputElement>(null);
-  const [pasteOpen, setPasteOpen] = useState(false);
   const importRef = useRef(importFiles);
   useEffect(() => {
     importRef.current = importFiles;
