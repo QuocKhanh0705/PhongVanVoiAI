@@ -5,6 +5,7 @@ import { ConfirmProvider } from './ui/Dialog';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { NotesPage } from './features/notes/NotesPage';
 import { JobsPage } from './features/jobs/JobsPage';
+import { JobDetailPage } from './features/jobs/JobDetailPage';
 import { SettingsPage } from './features/settings/SettingsPage';
 
 function NotFound() {
@@ -21,7 +22,7 @@ export function App() {
               <Route index element={<DashboardPage />} />
               <Route path="notes" element={<NotesPage />} />
               <Route path="jobs" element={<JobsPage />} />
-              <Route path="jobs/:id" element={<JobsPage />} />
+              <Route path="jobs/:id" element={<JobDetailPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
             </Route>

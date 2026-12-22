@@ -104,3 +104,19 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Form chỉ hiện lỗi sau lần bấm Lưu đầu tiên, sau đó cập nhật ngay khi gõ; focus nhảy tới trường lỗi đầu.
 - Danh sách hiện tối đa 200 thẻ một lúc (tìm vẫn trên toàn bộ), để trang nhẹ với 1.000 ghi chú.
 - Cảnh báo câu hỏi trùng (B1-07, bản 2) làm luôn vì chỉ vài dòng: so sau khi bỏ dấu, dấu câu, khoảng trắng.
+
+## T06. Quét JD — xong
+
+**Bằng chứng**
+
+- `npx playwright test jobs` → 3 passed: fixture `jd-result.sample.json` với một ghi chú "regression testing" cho ra **Đã có (1), Chưa có (2)**; lưu gợi ý (form có chữ "AI soạn, cần kiểm lại.") thì thành Đã có (2), Chưa có (1) ngay; "Java" không khớp ghi chú "JavaScript"; JSON sai giữ nguyên nội dung đã dán và chỉ ra `keywords.2.importance`; prompt không còn `{{`; nút sao chép keyword cho `regression testing\nAPI testing\nJira` (must trước); axe không lỗi.
+- `tests/unit/jd.test.ts` 10 test: điền prompt một lượt, độ dài JD, đọc khối mã và chữ thừa, nhóm, mức sẵn sàng (33%), `null` khi không có keyword.
+- Đã xem màn hình chi tiết JD 1280 px sáng và 360 px tối; sửa nhãn keyword bị bẻ giữa chữ trên điện thoại.
+
+**Đã làm:** `src/core/prompt.ts` (điền mẫu, dùng chung với Phần A), `src/core/jd.ts`, `src/features/jobs/{JobsPage,JobDetailPage}.tsx`.
+
+**Quyết định tự đưa ra**
+
+- Bước 3 mở khi đã bấm "Sao chép prompt" hoặc "Tôi đã chạy prompt" (phòng khi trình duyệt chặn clipboard).
+- Kết quả quét tạo keyword mới cho cả nhóm Chưa có (JD cần `keywordId`). Các keyword này chỉ bị "Dọn" khi không còn JD nào dùng.
+- Mức sẵn sàng hiển thị kèm "x/y keyword có ghi chú Đã nắm" để rõ cách tính.

@@ -500,7 +500,7 @@ legend {
   padding: 2px var(--space-3);
   line-height: 1.6;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .kw button {
   font: inherit;
@@ -751,6 +751,7 @@ details > summary {
   cursor: pointer;
   min-height: 44px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
