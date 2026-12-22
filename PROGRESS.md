@@ -219,3 +219,19 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Test đọc đúng file đã commit. T13 thêm bước CI build lại Phần A và báo lỗi nếu file commit khác bản build, để file không bị cũ.
 
 **Chưa kiểm:** gọi Claude thật trong artifact (`window.claude.use('sample')`, lưu file qua `downloads`). Chỉ kiểm được sau khi người dùng đăng artifact trong tài khoản của họ.
+
+## T13. Đưa lên GitHub Pages — phần trên máy xong, phần trên tài khoản chưa kiểm
+
+**Bằng chứng**
+
+- `npm run e2e -- pages` → 1 passed (`tests/e2e/pages.spec.ts`): build web, phục vụ `dist/` dưới đường dẫn con `/ten-repo-bat-ky/` bằng máy chủ tĩnh tự viết trong test; trang mở được, chuyển trang bằng hash (`#/notes`, `#/settings`), tải lại vẫn chạy, không request lỗi, không request ra ngoài, không lỗi JavaScript.
+- `.github/workflows/deploy.yml`: `ubuntu-latest`, quyền `contents: read`, `pages: write`, `id-token: write`; chạy `npm ci`, `npm run check`, `npm run build`, `npm run build:interview` rồi `git diff --exit-code -- artifact/interview.html` (file artifact đã commit phải trùng bản build); deploy bằng `actions/configure-pages`, `actions/upload-pages-artifact`, `actions/deploy-pages`.
+- `package-lock.json` có sẵn gói nhị phân Linux (`@rolldown/binding-linux-x64-gnu`, `lightningcss-linux-x64-gnu`) nên `npm ci` trên Ubuntu không thiếu gói.
+
+**Quyết định tự đưa ra**
+
+- Node trong CI là `lts/*`.
+- Không thêm plugin CSP riêng cho bản build: CSP trong `index.html` đã chặn mọi tên miền khác (`default-src 'self'`); script nội tuyến duy nhất là đoạn đặt theme trước khi vẽ.
+- CI không chạy Playwright (kế hoạch chỉ yêu cầu `check` và `build`), để workflow nhanh. e2e chạy trên máy bằng `npm run e2e`.
+
+**Chưa kiểm (cần tài khoản của người dùng):** workflow chạy thật trên GitHub và trang Pages thật mở được. Cần người dùng push và chọn nguồn "GitHub Actions" trong Settings, Pages.
