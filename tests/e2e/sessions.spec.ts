@@ -4,6 +4,8 @@ import { expectNoAxe, fixture, fixturePath } from './helpers';
 const FILES = ['interview_tester_2026-12-22_2030.md', 'interview_chat_mode.md', 'interview_invalid_score.md'];
 
 test('nạp cùng lúc ba file: hai vào, một báo lỗi đúng chỗ; nạp lại thì hỏi trùng', async ({ page }) => {
+  // Ngày mặc định của file khung chat là hôm nay: cố định đồng hồ để thứ tự lịch sử không đổi theo ngày chạy test.
+  await page.clock.setFixedTime(new Date('2026-12-22T21:00:00+07:00'));
   await page.goto('/');
   await expect(page.getByText('Chưa có buổi phỏng vấn nào. Hãy thử một buổi 5 câu, rồi nạp file kết quả vào đây.')).toBeVisible();
   await page.getByTestId('session-file-input').setInputFiles(FILES.map(fixturePath));

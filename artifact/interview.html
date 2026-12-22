@@ -2352,9 +2352,70 @@ function toLocalIso(d = /* @__PURE__ */ new Date()) {
 function toLocalHHmm(d) {
 	return `${pad(d.getHours())}${pad(d.getMinutes())}`;
 }
+// interview/src/speech.ts
+function speechSupported() {
+	return getCtor() !== null;
+}
+function getCtor() {
+	if (typeof window === "undefined") return null;
+	const w = window;
+	return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+var Listener = class {
+	rec = null;
+	get active() {
+		return this.rec !== null;
+	}
+	start(lang, h) {
+		const Ctor = getCtor();
+		if (!Ctor || this.rec) return false;
+		try {
+			const rec = new Ctor();
+			rec.lang = lang === "vi" ? "vi-VN" : "en-US";
+			rec.continuous = true;
+			rec.interimResults = true;
+			rec.onresult = (e) => {
+				let interim = "";
+				for (let i = e.resultIndex; i < e.results.length; i++) {
+					const r = e.results[i];
+					const t = r[0].transcript;
+					if (r.isFinal) h.onFinal(t.trim());
+					else interim += t;
+				}
+				h.onInterim(interim.trim());
+			};
+			rec.onerror = (e) => h.onError(e.error);
+			rec.onend = () => {
+				this.rec = null;
+				h.onEnd();
+			};
+			this.rec = rec;
+			rec.start();
+			return true;
+		} catch {
+			this.rec = null;
+			h.onError("start_failed");
+			h.onEnd();
+			return false;
+		}
+	}
+	stop() {
+		try {
+			this.rec?.stop();
+		} catch {}
+	}
+};
+function speechErrorText(code) {
+	if (code === "no-speech" || code === "aborted") return "";
+	if (code === "not-allowed" || code === "service-not-allowed") return "Không dùng được micro (quyền bị từ chối). Bạn vẫn gõ câu trả lời bình thường.";
+	if (code === "audio-capture") return "Không tìm thấy micro. Bạn vẫn gõ câu trả lời bình thường.";
+	if (code === "network") return "Trình duyệt không kết nối được dịch vụ nhận giọng nói. Bạn vẫn gõ câu trả lời bình thường.";
+	return "Nhận giọng nói bị gián đoạn. Bạn vẫn gõ câu trả lời bình thường.";
+}
 // interview/src/main.ts
 var STORE_KEY = "ic-interview-state-v1";
 var DRAFT_KEY = "ic-interview-draft-v1";
+var SPEECH_OK_KEY = "ic-speech-ok-v1";
 var MAX_ANSWER = 6e3;
 /** Bản 2: lưu đáp án tham khảo cho câu dưới 60 điểm (A-11). */
 var KEEP_REFERENCE_ANSWERS = true;
@@ -2590,6 +2651,7 @@ function startSession() {
 function send() {
 	const text = draft.trim();
 	if (!text || state.phase !== "waiting_answer") return;
+	listener.stop();
 	const seconds = watch.seconds();
 	draft = "";
 	dispatch({
@@ -2601,6 +2663,7 @@ function send() {
 }
 async function stop() {
 	if (!await confirmDialog("Dừng phỏng vấn?", state.questions.some((q) => q.status !== "pending") ? "App sẽ chấm các câu bạn đã trả lời hoặc đã bỏ qua. Câu đang hiện mà chưa trả lời sẽ không tính." : "Bạn chưa trả lời câu nào nên sẽ không có báo cáo.", "Dừng", "Tiếp tục phỏng vấn")) return;
+	listener.stop();
 	busy?.abort();
 	busy = null;
 	dispatch({
@@ -2634,6 +2697,61 @@ async function download() {
 		notice = "Không tải được file. Hãy bấm Sao chép nội dung rồi dán vào web.";
 	}
 	render();
+}
+var listener = new Listener();
+function setSpeechStatus(text) {
+	const el = document.getElementById("speech-status");
+	if (el) el.textContent = text;
+}
+function updateComposerControls() {
+	const sb = document.getElementById("send-btn");
+	if (sb) sb.disabled = !(state.phase === "waiting_answer" && draft.trim());
+	const cnt = document.getElementById("answer-count");
+	if (cnt) cnt.textContent = `${draft.length}/${MAX_ANSWER} ký tự`;
+	const mic = document.getElementById("mic-btn");
+	if (mic) {
+		mic.setAttribute("aria-pressed", String(listener.active));
+		mic.textContent = listener.active ? "Dừng nghe" : "Nói";
+	}
+}
+async function toggleMic() {
+	if (listener.active) {
+		listener.stop();
+		return;
+	}
+	let ok = false;
+	try {
+		ok = localStorage.getItem(SPEECH_OK_KEY) === "1";
+	} catch {}
+	if (!ok) {
+		ok = await confirmDialog("Trả lời bằng giọng nói?", "App dùng tính năng nhận giọng nói có sẵn của trình duyệt. Trình duyệt có thể gửi âm thanh tới nhà cung cấp của nó (ví dụ Google hoặc Apple) để chuyển thành chữ. App không lưu âm thanh. Chữ nhận được sẽ vào ô nhập để bạn sửa trước khi gửi.", "Bật micro");
+		if (!ok) return;
+		try {
+			localStorage.setItem(SPEECH_OK_KEY, "1");
+		} catch {}
+	}
+	setSpeechStatus("Đang nghe... Nói xong bấm Dừng nghe.");
+	listener.start(state.setup?.language ?? "vi", {
+		onFinal: (text) => {
+			if (!text) return;
+			draft = draft.trim() ? `${draft.replace(/\s+$/, "")} ${text}` : text;
+			draft = draft.slice(0, MAX_ANSWER);
+			if (composer) {
+				composer.value = draft;
+				grow();
+			}
+			saveDraftSoon();
+			updateComposerControls();
+		},
+		onInterim: (text) => setSpeechStatus(text ? `Đang nghe: ${text}` : "Đang nghe... Nói xong bấm Dừng nghe."),
+		onError: (code) => setSpeechStatus(speechErrorText(code)),
+		onEnd: () => {
+			const el = document.getElementById("speech-status");
+			if (el?.textContent?.startsWith("Đang nghe")) el.textContent = "";
+			updateComposerControls();
+		}
+	});
+	updateComposerControls();
 }
 function historyText(s) {
 	return s.transcript.map((t) => `${t.speaker === "interviewer" ? "Người phỏng vấn" : "Ứng viên"}: ${t.text === "(Bỏ qua)" ? "BỎ QUA" : t.text}`).join("\n\n");
@@ -2868,10 +2986,7 @@ function interviewScreen() {
 			draft = composer.value;
 			grow();
 			saveDraftSoon();
-			const sb = document.getElementById("send-btn");
-			if (sb) sb.disabled = !(state.phase === "waiting_answer" && draft.trim());
-			const cnt = document.getElementById("answer-count");
-			if (cnt) cnt.textContent = `${draft.length}/${MAX_ANSWER} ký tự`;
+			updateComposerControls();
 		});
 		composer.addEventListener("keydown", (e) => {
 			if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -2884,16 +2999,29 @@ function interviewScreen() {
 		id: "send-btn",
 		disabled: !(state.phase === "waiting_answer" && draft.trim())
 	});
+	const micBtn = speechSupported() ? btn(listener.active ? "Dừng nghe" : "Nói", () => void toggleMic(), "btn", {
+		id: "mic-btn",
+		"aria-pressed": String(listener.active),
+		title: "Trả lời bằng giọng nói"
+	}) : null;
 	composer.value = draft;
 	wrap.append(h("div", { class: "composer" }, h("div", {
 		class: "row",
 		style: "flex-wrap:nowrap;align-items:flex-end"
-	}, composer, sendBtn), h("p", {
+	}, composer, micBtn, sendBtn), h("div", {
+		class: "row",
+		style: "justify-content:space-between;margin-top:4px"
+	}, h("p", {
 		class: "small muted",
 		id: "answer-count",
-		style: "margin:4px 0 0",
+		style: "margin:0",
 		text: `${draft.length}/${MAX_ANSWER} ký tự`
-	})));
+	}), micBtn ? h("p", {
+		class: "small",
+		id: "speech-status",
+		role: "status",
+		style: "margin:0"
+	}) : null)));
 	queueMicrotask(() => {
 		grow();
 		if (state.phase === "waiting_answer" && document.activeElement === document.body) composer?.focus();

@@ -58,7 +58,7 @@ Workflow ở [.github/workflows/deploy.yml](.github/workflows/deploy.yml) chạy
 
 ## Đăng phòng phỏng vấn
 
-Làm theo [artifact/HUONG-DAN-DANG.md](artifact/HUONG-DAN-DANG.md): đính kèm `artifact/interview.html` vào một chat trên claude.ai, nhờ Claude đăng thành artifact với hai capability `sample` và `downloads`, rồi chép link vào **Cài đặt** của web.
+Làm theo [artifact/HUONG-DAN-DANG.md](artifact/HUONG-DAN-DANG.md): đính kèm `artifact/interview.html` vào một chat trên claude.ai, nhờ Claude đăng thành artifact với các capability `sample`, `downloads` và `speech`, rồi chép link vào **Cài đặt** của web.
 
 Không đăng được hoặc tài khoản không cho artifact gọi Claude: vẫn phỏng vấn được bằng chế độ khung chat trên web.
 

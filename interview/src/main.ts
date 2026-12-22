@@ -18,11 +18,13 @@ import { STYLE_LABELS, type InterviewStyle } from '../../src/core/prompt';
 import { CRITERIA, type Criterion } from '../../src/core/scoring';
 import { toLocalDate, toLocalHHmm, toLocalIso } from '../../src/core/dates';
 import { slugify } from '../../src/core/text';
+import { Listener, speechErrorText, speechSupported } from './speech';
 
 // ---------- Cấu hình ----------
 
 const STORE_KEY = 'ic-interview-state-v1';
 const DRAFT_KEY = 'ic-interview-draft-v1';
+const SPEECH_OK_KEY = 'ic-speech-ok-v1';
 const MAX_ANSWER = 6000;
 /** Bản 2: lưu đáp án tham khảo cho câu dưới 60 điểm (A-11). */
 const KEEP_REFERENCE_ANSWERS = true;
@@ -247,6 +249,7 @@ function startSession() {
 function send() {
   const text = draft.trim();
   if (!text || state.phase !== 'waiting_answer') return;
+  listener.stop();
   const seconds = watch.seconds();
   draft = '';
   dispatch({ type: 'ANSWER', text, seconds, now: nowIso() });
@@ -260,6 +263,7 @@ async function stop() {
     'Dừng', 'Tiếp tục phỏng vấn',
   );
   if (!ok) return;
+  listener.stop();
   busy?.abort();
   busy = null;
   dispatch({ type: 'STOP', now: nowIso() });
@@ -293,6 +297,75 @@ async function download() {
     }
   }
   render();
+}
+
+// ---------- Giọng nói (A-13) ----------
+
+const listener = new Listener();
+
+function setSpeechStatus(text: string) {
+  const el = document.getElementById('speech-status');
+  if (el) el.textContent = text;
+}
+
+function updateComposerControls() {
+  const sb = document.getElementById('send-btn') as HTMLButtonElement | null;
+  if (sb) sb.disabled = !(state.phase === 'waiting_answer' && draft.trim());
+  const cnt = document.getElementById('answer-count');
+  if (cnt) cnt.textContent = `${draft.length}/${MAX_ANSWER} ký tự`;
+  const mic = document.getElementById('mic-btn');
+  if (mic) {
+    mic.setAttribute('aria-pressed', String(listener.active));
+    mic.textContent = listener.active ? 'Dừng nghe' : 'Nói';
+  }
+}
+
+async function toggleMic() {
+  if (listener.active) {
+    listener.stop();
+    return;
+  }
+  let ok = false;
+  try {
+    ok = localStorage.getItem(SPEECH_OK_KEY) === '1';
+  } catch {
+    // Không đọc được: hỏi lại mỗi lần.
+  }
+  if (!ok) {
+    ok = await confirmDialog(
+      'Trả lời bằng giọng nói?',
+      'App dùng tính năng nhận giọng nói có sẵn của trình duyệt. Trình duyệt có thể gửi âm thanh tới nhà cung cấp của nó (ví dụ Google hoặc Apple) để chuyển thành chữ. App không lưu âm thanh. Chữ nhận được sẽ vào ô nhập để bạn sửa trước khi gửi.',
+      'Bật micro',
+    );
+    if (!ok) return;
+    try {
+      localStorage.setItem(SPEECH_OK_KEY, '1');
+    } catch {
+      // Bỏ qua.
+    }
+  }
+  setSpeechStatus('Đang nghe... Nói xong bấm Dừng nghe.');
+  listener.start(state.setup?.language ?? 'vi', {
+    onFinal: (text) => {
+      if (!text) return;
+      draft = draft.trim() ? `${draft.replace(/\s+$/, '')} ${text}` : text;
+      draft = draft.slice(0, MAX_ANSWER);
+      if (composer) {
+        composer.value = draft;
+        grow();
+      }
+      saveDraftSoon();
+      updateComposerControls();
+    },
+    onInterim: (text) => setSpeechStatus(text ? `Đang nghe: ${text}` : 'Đang nghe... Nói xong bấm Dừng nghe.'),
+    onError: (code) => setSpeechStatus(speechErrorText(code)),
+    onEnd: () => {
+      const el = document.getElementById('speech-status');
+      if (el?.textContent?.startsWith('Đang nghe')) el.textContent = '';
+      updateComposerControls();
+    },
+  });
+  updateComposerControls();
 }
 
 // ---------- Chế độ khung chat (docs/04 mục 6) ----------
@@ -492,10 +565,7 @@ function interviewScreen(): HTMLElement {
       draft = composer!.value;
       grow();
       saveDraftSoon();
-      const sb = document.getElementById('send-btn') as HTMLButtonElement | null;
-      if (sb) sb.disabled = !(state.phase === 'waiting_answer' && draft.trim());
-      const cnt = document.getElementById('answer-count');
-      if (cnt) cnt.textContent = `${draft.length}/${MAX_ANSWER} ký tự`;
+      updateComposerControls();
     });
     composer.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -505,10 +575,16 @@ function interviewScreen(): HTMLElement {
     });
   }
   const sendBtn = btn('Gửi', send, 'btn btn-primary', { id: 'send-btn', disabled: !(state.phase === 'waiting_answer' && draft.trim()) });
+  // Trình duyệt không có nhận giọng nói thì không có nút.
+  const micBtn = speechSupported()
+    ? btn(listener.active ? 'Dừng nghe' : 'Nói', () => void toggleMic(), 'btn', { id: 'mic-btn', 'aria-pressed': String(listener.active), title: 'Trả lời bằng giọng nói' })
+    : null;
   composer.value = draft;
   wrap.append(h('div', { class: 'composer' },
-    h('div', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-end' }, composer, sendBtn),
-    h('p', { class: 'small muted', id: 'answer-count', style: 'margin:4px 0 0', text: `${draft.length}/${MAX_ANSWER} ký tự` })));
+    h('div', { class: 'row', style: 'flex-wrap:nowrap;align-items:flex-end' }, composer, micBtn, sendBtn),
+    h('div', { class: 'row', style: 'justify-content:space-between;margin-top:4px' },
+      h('p', { class: 'small muted', id: 'answer-count', style: 'margin:0', text: `${draft.length}/${MAX_ANSWER} ký tự` }),
+      micBtn ? h('p', { class: 'small', id: 'speech-status', role: 'status', style: 'margin:0' }) : null)));
   queueMicrotask(() => {
     grow();
     if (state.phase === 'waiting_answer' && document.activeElement === document.body) composer?.focus();

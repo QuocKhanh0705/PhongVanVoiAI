@@ -315,3 +315,22 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Bắt buộc đủ bốn phần STAR và tiêu đề tối thiểu 3 ký tự; keyword không bắt buộc (chuyện có thể dùng cho nhiều câu hỏi hành vi).
 - "Có trong tìm kiếm": tab chuyện có ô tìm riêng; ô tìm ở tab ghi chú báo số chuyện khớp và mở tab chuyện với cùng từ khóa, thay vì trộn chuyện vào danh sách ghi chú.
 - Không thêm trường mới vào `Story` (giữ đúng `docs/02` mục 5), nên không đổi phiên bản sao lưu.
+
+## T30. Giọng nói — xong trên máy, phần trong artifact chưa kiểm
+
+**Bằng chứng**
+
+- `tests/e2e/speech.spec.ts` 3 test qua (nhận giọng nói giả lập bằng `addInitScript`, không gọi dịch vụ thật): trình duyệt không có `SpeechRecognition`/`webkitSpeechRecognition` thì không có nút micro; lần đầu bấm "Nói" hiện thông báo "Trình duyệt có thể gửi âm thanh tới nhà cung cấp của nó", Hủy thì không bật; bật thì ngôn ngữ `vi-VN`, đoạn đang nghe hiện tạm, đoạn chốt nối vào ô nhập sau chữ đã gõ, sửa rồi gửi bình thường; lần sau không hỏi lại; từ chối quyền micro (`not-allowed`) thì báo rõ, nút về trạng thái tắt, vẫn gõ và gửi được. axe không lỗi khi hộp thoại mở.
+- `npm run check` → 122 passed. `npm run e2e` → 55 passed. `npm run build:interview` → 114 KB.
+- Đã chụp và xem ô nhập có nút "Nói": tối 360, sáng 1000.
+
+**Đã làm:** `interview/src/speech.ts` (`Listener`, `speechSupported`, câu báo lỗi), nút "Nói"/"Dừng nghe" (`aria-pressed`) cạnh nút Gửi, dòng trạng thái `role="status"`, dừng nghe khi gửi hoặc dừng buổi. `artifact/HUONG-DAN-DANG.md` và README: thêm capability `speech` và lưu ý về âm thanh.
+
+**Quyết định tự đưa ra**
+
+- Đã đồng ý thông báo một lần thì nhớ trong `localStorage` (`ic-speech-ok-v1`).
+- Nghe liên tục (`continuous`), chỉ nối đoạn đã chốt vào ô nhập; người dùng bấm "Dừng nghe" để kết thúc.
+- App không gọi `window.claude.use('speech')`: dùng thẳng API của trình duyệt; capability chỉ khai báo khi đăng artifact.
+- Sửa test cũ `tests/e2e/sessions.spec.ts`: test phụ thuộc ngày chạy (file khung chat lấy ngày hôm nay làm mặc định, sang ngày 23/12 thì thứ tự lịch sử đổi và test mở nhầm phiên). Cố định đồng hồ trong test về ngày của fixture; điều kiện kiểm tra giữ nguyên.
+
+**Chưa kiểm (cần tài khoản người dùng):** micro bên trong artifact trên claude.ai với capability `speech`.
