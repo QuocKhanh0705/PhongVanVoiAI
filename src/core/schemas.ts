@@ -180,6 +180,17 @@ export const storySchema = z.object({
 });
 export type Story = z.infer<typeof storySchema>;
 
+/** Form kho chuyện STAR (R-03). */
+export const storyFormSchema = z.object({
+  title: z.string().trim().min(3, 'Tiêu đề cần ít nhất 3 ký tự.').max(200, 'Tiêu đề tối đa 200 ký tự.'),
+  keywords: z.array(z.string().trim().min(1)).max(8, 'Tối đa 8 keyword.'),
+  situation: z.string().trim().min(1, 'Hãy kể bối cảnh.').max(4000, 'Tối đa 4000 ký tự.'),
+  task: z.string().trim().min(1, 'Hãy nêu nhiệm vụ của bạn.').max(4000, 'Tối đa 4000 ký tự.'),
+  action: z.string().trim().min(1, 'Hãy kể bạn đã làm gì.').max(4000, 'Tối đa 4000 ký tự.'),
+  result: z.string().trim().min(1, 'Hãy nêu kết quả.').max(4000, 'Tối đa 4000 ký tự.'),
+});
+export type StoryForm = z.infer<typeof storyFormSchema>;
+
 export const themeSchema = z.enum(['system', 'light', 'dark']);
 export type Theme = z.infer<typeof themeSchema>;
 

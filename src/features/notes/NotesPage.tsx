@@ -5,13 +5,13 @@ import { repo } from '../../db';
 import { useLive } from '../../ui/useLive';
 import { Badge, Button, Empty, KeywordChip, SelectField, TextField } from '../../ui/components';
 import { useToast } from '../../ui/Toast';
-import { buildNoteIndex, filterNotes, type NoteFilter } from '../../core/search';
+import { buildNoteIndex, buildStoryIndex, filterNotes, filterStories, type NoteFilter } from '../../core/search';
 import { DIFFICULTY_LABELS, MASTERY_LABELS, type Keyword, type Note, type NoteForm } from '../../core/schemas';
 import { EMPTY_NOTE_FORM, NoteFormDrawer, noteToForm } from './NoteFormDrawer';
 import { StoriesTab } from '../stories/StoriesTab';
 
-/** Kho chuyện STAR là bản 2 (T23). */
-const STORIES_ENABLED = false;
+/** Kho chuyện STAR (bản 2, T23). */
+const STORIES_ENABLED = true;
 
 export function masteryTone(m: Note['mastery']) {
   return m === 'mastered' ? 'good' : m === 'learning' ? 'accent' : 'review';
@@ -91,6 +91,12 @@ function NotesTab() {
     [index, filter, query],
   );
   const roles = useMemo(() => [...new Set((notes ?? []).map((n) => n.role))].sort((a, b) => a.localeCompare(b, 'vi')), [notes]);
+  // Tìm trong Ghi chú cũng báo chuyện STAR khớp.
+  const stories = useLive(() => repo.listStories(), []);
+  const storyHits = useMemo(
+    () => (query.trim() && stories && keywords ? filterStories(buildStoryIndex(stories, keywords), query).length : 0),
+    [stories, keywords, query],
+  );
 
   const remove = async (n: Note) => {
     try {
@@ -139,7 +145,12 @@ function NotesTab() {
         </Empty>
       ) : (
         <>
-          <p className="muted" role="status" style={{ margin: 0 }}>{shown.length} / {notes.length} ghi chú</p>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <p className="muted" role="status" style={{ margin: 0 }}>{shown.length} / {notes.length} ghi chú</p>
+            {STORIES_ENABLED && storyHits > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => setParams({ tab: 'stories', q: filter.query })}>Có {storyHits} chuyện STAR khớp</Button>
+            )}
+          </div>
           {shown.length === 0 ? (
             <Empty><p>Không có ghi chú nào khớp. Thử bỏ bớt bộ lọc.</p></Empty>
           ) : (

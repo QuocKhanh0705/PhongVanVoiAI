@@ -300,3 +300,18 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Mâu thuẫn tài liệu: A-11 (`docs/01`) đòi đáp án tham khảo cho mọi câu dưới 60 điểm, còn `docs/04` mục 5 chỉ gửi câu đã trả lời đi chấm và `prompts/artifact-score.txt` chỉ đòi đáp án khi có tiêu chí từ 2 trở xuống. Với trọng số hiện tại, câu đã trả lời dưới 60 điểm luôn có tiêu chí từ 2 trở xuống, nên chỗ hở chỉ là câu bỏ qua và lúc AI quên soạn. Theo thứ tự ưu tiên (`01` trước `04`), app giữ nguyên cách chấm của `docs/04` và gọi thêm một lần (tối đa 5 câu mỗi lần) để soạn đáp án cho các câu còn thiếu. Prompt này nằm trong `src/core/interviewAI.ts` (`REFERENCE_PROMPT`) để không sửa thư mục `prompts/`. Chỉ gửi số câu và câu hỏi, không gửi câu trả lời.
 - Trang chi tiết phiên trên web hiện thêm thẻ "Đáp án tham khảo" (chữ thường, không HTML) khi file có `referenceAnswer`.
 - Nút sao chép đặt ở đầu khu "Kiến thức cần nắm lại", theo thứ tự yếu nhất trước như các thẻ.
+
+## T23. Kho chuyện STAR — xong
+
+**Bằng chứng**
+
+- `tests/unit/stories.test.ts` 9 test qua: form bắt buộc tiêu đề và bốn phần STAR, keyword tối đa 8, lỗi tiếng Việt; tìm không dấu trên tiêu đề, phần STAR và keyword kể cả tên đồng nghĩa, rỗng thì mới sửa trước; lưu dùng chung keyword với ghi chú, sửa giữ id, xóa rồi hoàn tác, keyword chuyện đang dùng không bị dọn; xuất sao lưu có chuyện, nhập lại đúng keyword; file sao lưu bản 1 không có `stories` vẫn nhập được (cùng với test cũ trong `db.test.ts`).
+- `tests/e2e/stories.spec.ts` 5 test qua: tab "Kho chuyện STAR" trong Ghi chú; lưu form trống báo lỗi tại trường và focus trường lỗi đầu; thêm, xem đủ bốn phần, tìm không dấu, sửa, xóa rồi hoàn tác; tìm trong tab Câu hỏi và đáp án hiện "Có 1 chuyện STAR khớp" và chuyển sang tab chuyện giữ từ khóa; file sao lưu tải từ Cài đặt có chuyện kèm keyword; sáng và tối 360 px không cuộn ngang, axe không lỗi.
+- `npm run check` → 122 passed. `npm run e2e` → 52 passed.
+- Đã chụp và xem: danh sách chuyện (sáng 1280), form thêm chuyện (tối 360).
+
+**Quyết định tự đưa ra**
+
+- Bắt buộc đủ bốn phần STAR và tiêu đề tối thiểu 3 ký tự; keyword không bắt buộc (chuyện có thể dùng cho nhiều câu hỏi hành vi).
+- "Có trong tìm kiếm": tab chuyện có ô tìm riêng; ô tìm ở tab ghi chú báo số chuyện khớp và mở tab chuyện với cùng từ khóa, thay vì trộn chuyện vào danh sách ghi chú.
+- Không thêm trường mới vào `Story` (giữ đúng `docs/02` mục 5), nên không đổi phiên bản sao lưu.
