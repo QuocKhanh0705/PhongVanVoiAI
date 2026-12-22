@@ -24,6 +24,42 @@ Hai phần chỉ trao đổi qua file `.md` và chữ sao chép. Dữ liệu web
 
 Điểm số do máy tính từ điểm từng tiêu chí, không dùng con số AI tự cộng. Câu hỏi, điểm và đáp án tham khảo do AI soạn nên có thể sai: luôn kiểm lại.
 
+## Chạy lần đầu
+
+Dành cho người chưa từng lập trình. Làm một lần, khoảng 10 phút.
+
+1. **Cài Node.js.** Vào [nodejs.org](https://nodejs.org), tải bản có chữ **LTS**, cài như phần mềm bình thường (cứ bấm Next). Node.js miễn phí.
+2. **Giải nén** file zip, ví dụ ra `D:\interview-coach`.
+3. **Mở cửa sổ lệnh trong thư mục đó.**
+   - Windows: mở thư mục `interview-coach` trong File Explorer, bấm vào thanh địa chỉ, gõ `cmd` rồi Enter.
+   - macOS: mở ứng dụng **Terminal**, gõ `cd ` (có dấu cách), kéo thư mục `interview-coach` thả vào cửa sổ, rồi Enter.
+4. **Cài thư viện** (chỉ lần đầu, cần mạng, mất 1-3 phút). Gõ rồi Enter:
+
+   ```sh
+   npm ci
+   ```
+
+5. **Chạy app.** Gõ rồi Enter:
+
+   ```sh
+   npm run dev
+   ```
+
+   Cửa sổ lệnh hiện một dòng như `Local: http://localhost:5173/`. Giữ Ctrl (macOS: Cmd) và bấm vào địa chỉ đó, hoặc chép địa chỉ vào trình duyệt.
+6. **Tắt app:** quay lại cửa sổ lệnh, bấm `Ctrl + C`. Lần sau chỉ cần làm lại bước 3 và 5.
+
+Dữ liệu (ghi chú, phiên phỏng vấn) nằm trong trình duyệt bạn dùng, ở địa chỉ `localhost:5173`. Đổi trình duyệt hoặc xóa dữ liệu trình duyệt là mất, nên thỉnh thoảng vào **Cài đặt** bấm **Xuất file sao lưu**.
+
+**Đăng phòng phỏng vấn lên Claude của bạn** (làm một lần, cần tài khoản [claude.ai](https://claude.ai), bản miễn phí là đủ):
+
+1. Trên claude.ai, mở **Settings**, **Capabilities**, bật **Create and edit files**.
+2. Mở chat mới, đính kèm file `artifact/interview.html` trong thư mục app, gửi câu: *"Hãy đăng file HTML này thành artifact, giữ nguyên toàn bộ mã. Khai báo ba capability: sample, downloads và speech. Để riêng tư."*
+3. Mở artifact vừa tạo, cho phép nó dùng Claude khi được hỏi. Chép link artifact, dán vào ô **Link artifact** trong **Cài đặt** của web.
+
+Chi tiết và cách xử lý khi lỗi: [artifact/HUONG-DAN-DANG.md](artifact/HUONG-DAN-DANG.md). Không có tài khoản Claude vẫn phỏng vấn được: trên web bấm **Bắt đầu phỏng vấn**, chọn **Trong khung chat** và dán prompt vào ChatGPT hay Claude.
+
+**Không phải ngành IT?** Ô **Ngành** và **Vị trí** trong phòng phỏng vấn gõ tự do, ví dụ ngành "Game", vị trí "Technical Artist". Quét JD, ghi chú, kho chuyện STAR dùng được cho mọi ngành. Riêng **Bộ câu hỏi mẫu** chỉ có cho IT Tester, ngành khác bỏ qua nút này.
+
 ## Chạy trên máy
 
 Cần [Node.js](https://nodejs.org) bản LTS (20.19 trở lên) và Git.
