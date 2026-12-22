@@ -249,3 +249,21 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 **Quyết định tự đưa ra:** ảnh README để ở `screenshots/` ở gốc repo (không đặt trong `docs/` để giữ nguyên bộ tài liệu).
 
 **Báo cáo bản 1:** Phần A và Phần B chạy đủ vòng trên máy với AI giả. Chưa kiểm: Pages thật và artifact thật (cần tài khoản người dùng, xem cuối file).
+
+## T20. Thẻ ghi nhớ — xong
+
+**Bằng chứng**
+
+- `tests/unit/srs.test.ts` 16 test qua: mỗi dòng của bảng lịch ôn (`docs/02-du-lieu.md` mục 6) một test (tạo ghi chú; Nhớ ở bước 0, 1, 2, 3, 4; Quên; tự chọn Đã nắm, Đang ôn, Chưa nhớ), chuỗi Nhớ liên tiếp ra đúng 1, 3, 7, 14 ngày; qua nửa đêm (23:59 và 00:01 giờ Việt Nam); đổi múi giờ (Việt Nam sang Los Angeles: hạn lưu bằng ngày lịch, "hôm nay" theo nơi đang ở); qua ngày đổi giờ mùa hè ở New York vẫn cộng đúng ngày lịch.
+- `tests/e2e/review.spec.ts` 5 test qua: lật thẻ (focus vào đáp án), Nhớ, Hoàn tác, sang ngày mai thẻ quay lại, Quên, mức độ thuộc trong Ghi chú cập nhật, đồng hồ cố định 23:59 rồi 00:01 thì thẻ mới đến hạn; thẻ Đã nắm không vào lịch; chưa có ghi chú thì mời thêm; sáng và tối ở 360 px không cuộn ngang, axe không lỗi; B1-07 câu hỏi trùng sau chuẩn hóa hiện ghi chú cũ và vẫn lưu được.
+- `npm run check` → 96 passed. `npm run e2e` → 40 passed.
+- Đã chụp và xem màn Ôn tập: sáng 1280, tối 360 (thanh dưới 5 mục vẫn vừa).
+
+**Đã làm:** `src/features/review/ReviewPage.tsx`, route `#/review`, mục "Ôn tập" trên thanh điều hướng, `dueCards` và `nextReviewText` trong `src/core/srs.ts`.
+
+**Quyết định tự đưa ra**
+
+- "Hôm nay" lấy một lần khi mở màn Ôn tập; mở lại trang thì tính lại.
+- Thẻ đến hạn gồm cả thẻ quá hạn, hạn cũ trước, cùng hạn thì ghi chú tạo trước đứng trước.
+- Mỗi lần Nhớ hoặc Quên có thông báo lần ôn sau kèm nút Hoàn tác 5 giây (trả lại bước, hạn và mức độ thuộc cũ).
+- Đáp án hiện bằng chữ thường giữ xuống dòng, giống thẻ ghi chú.

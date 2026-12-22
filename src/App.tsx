@@ -8,6 +8,7 @@ import { JobsPage } from './features/jobs/JobsPage';
 import { JobDetailPage } from './features/jobs/JobDetailPage';
 import { SessionDetailPage } from './features/dashboard/SessionDetailPage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { ReviewPage } from './features/review/ReviewPage';
 
 function NotFound() {
   return <div className="page-head"><h1>Không tìm thấy trang</h1></div>;
@@ -25,6 +26,7 @@ export function App() {
               <Route path="jobs" element={<JobsPage />} />
               <Route path="jobs/:id" element={<JobDetailPage />} />
               <Route path="sessions/:id" element={<SessionDetailPage />} />
+              <Route path="review" element={<ReviewPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFound />} />
             </Route>
