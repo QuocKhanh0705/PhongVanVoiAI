@@ -366,3 +366,79 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 
 - Câu nhập vào ở mức "Chưa nhớ", đến hạn ôn ngay hôm nay.
 - Câu đã có trong kho (trùng câu hỏi sau chuẩn hóa) không cho chọn lại, để không tạo bản trùng.
+
+## Nghiệm thu cuối — xong trên máy, phần trên tài khoản chưa kiểm
+
+Bảng nghiệm thu đã điền trong `docs/05-ke-hoach.md`. Ô của T13 chưa tick vì còn chờ người dùng bật Pages.
+
+**Bằng chứng (23/12/2026)**
+
+- `npm run check` → tsc, eslint 0 cảnh báo, 162 unit test qua, kiểm giấy phép qua.
+- `npm run e2e` → 65 qua (Chromium, cũng là nhân của Edge).
+- `npm run e2e:browsers` → 75 qua, 1 bỏ qua (Firefox, WebKit).
+- `npm run build` qua. `npm run build:interview` qua: 114 KB, `artifact/interview.html` không đổi.
+- Thời gian mở trang lần đầu (Chromium, bản build, không cache, giả lập mạng): 4G (9 Mbps, 85 ms) 747 ms; 4G chậm (1,6 Mbps, 150 ms) 1.944 ms. Đo với `vite preview` không nén; GitHub Pages có gzip nên sẽ nhanh hơn.
+- Dashboard 100 phiên, bản build, 3 lần đo (ms): Chromium 256/185/147, Firefox 673/367/346, WebKit 731/388/366. Đều dưới 1 giây.
+
+**Thêm cho nghiệm thu**
+
+- `tests/e2e/storage.spec.ts` (N-03): giả lập `QuotaExceededError` khi ghi. Màn hình báo lỗi bằng chữ, form vẫn giữ nội dung, gỡ lỗi xong thì lưu được.
+- `tests/unit/migration.test.ts` (N-04): database Dexie bản 1 tạo bằng tay vẫn mở, đọc và ghi được với mã hiện tại.
+- `tests/e2e/keyboard.spec.ts`: trọn vòng chỉ dùng bàn phím.
+- `tests/e2e/full-loop.spec.ts`: hai biến thể, sáng 1280 và tối 360. Bắt mọi request: không có request nào ra ngoài localhost.
+- `scripts/check-licenses.mjs`, gọi trong `npm run check` (lệnh riêng: `npm run licenses`).
+- `npm run e2e:browsers` chạy trên Firefox và WebKit.
+
+**Quyết định tự đưa ra**
+
+- `npm run e2e` chỉ chạy Chromium, để vòng làm việc nhanh. `npm run e2e:browsers` chạy các spec giao diện chính trên Firefox và WebKit. Những phần không chạy trên hai trình duyệt này, và lý do:
+  - Các test cần cấp quyền clipboard: `countdown.spec.ts` và một test trong `interview.spec.ts`. Playwright không cấp được quyền `clipboard-read`/`clipboard-write` trên Firefox, WebKit. Đây là giới hạn của công cụ test.
+  - Test "100 phiên vẽ dưới 1 giây" chạy trên máy chủ dev. Ở chế độ dev, Firefox và WebKit chậm hơn (khoảng 1,1 đến 1,3 giây ở lần chạy đầu). Đã đo lại trên bản build ở cả ba trình duyệt, số đo ở trên.
+  - Test điều hướng bằng bàn phím trên WebKit. WebKit, giống Safari mặc định, không đưa phím Tab tới link; Alt+Tab trên Playwright Windows cũng không. Người dùng Safari bật "Press Tab to highlight each item" trong cài đặt. Test này vẫn chạy trên Chromium và Firefox.
+- `dashboard.spec.ts`: thêm bước chờ hộp thoại đóng (lưu xong) rồi mới rời trang. WebKit để lộ race này. Đây là lỗi của test, không phải của app.
+
+**Mã yêu cầu → kiểm tra**
+
+| Mã | Kiểm tra |
+| --- | --- |
+| A-01 | `interview.spec.ts` (thiết lập, giá trị mặc định), `interviewMachine.test.ts` |
+| A-02 | `interview.spec.ts` (Câu x/y, Enter gửi, Shift+Enter xuống dòng, trạng thái đang trả lời) |
+| A-03 | `interviewMachine.test.ts` (AI trả hành động không cho phép bị chặn); prompt `prompts/` qua `interviewAI.ts`; phần giữ vai của AI thật chưa kiểm |
+| A-04 | `interviewMachine.test.ts` (quá 2 câu phụ, câu phụ không tính tổng) |
+| A-05 | `interviewMachine.test.ts` (bỏ qua câu chính, bỏ qua câu phụ), `keyboard.spec.ts` |
+| A-06 | `interviewMachine.test.ts` (dừng giữa chừng, dừng khi chưa trả lời), `interview.spec.ts` |
+| A-07 | `interview.spec.ts` (màn hình báo cáo), `core.test.ts` (điểm do máy tính) |
+| A-08 | `interview.spec.ts`, `full-loop.spec.ts`, `keyboard.spec.ts` (tải file `.md` và nạp vào web; nút Sao chép nội dung) |
+| A-09 | `interview.spec.ts` (lỗi giữa chừng không mất câu trả lời, nút Thử lại, tải lại thì tiếp tục) |
+| A-10 | `interviewMachine.test.ts` (70% keyword với 5, 10, 15 câu) |
+| A-11 | `interviewMachine.test.ts`, `weak-practice.spec.ts` |
+| A-12 | `weak-practice.spec.ts`, `interviewMachine.test.ts` (đổi phong cách không đổi prompt chấm) |
+| A-13 | `speech.spec.ts` |
+| B1-01…B1-05 | `notes.spec.ts`, `search.test.ts`, `schemas.test.ts`, `db.test.ts` (gộp keyword) |
+| B1-06 | `db.test.ts` (xuất, nhập, file hỏng, ba cách xử lý trùng), `stories.spec.ts` |
+| B1-07 | `review.spec.ts` (cảnh báo trùng) |
+| B2-01…B2-08 | `jobs.spec.ts`, `jd.test.ts` |
+| B2-09 | `countdown.test.ts`, `countdown.spec.ts` |
+| B2-10 | `jd.test.ts`, `cv.spec.ts` |
+| B3-01…B3-03, B3-11, B3-12 | `sessions.spec.ts`, `sessions.test.ts` |
+| B3-04…B3-10 | `dashboard.spec.ts`, `dashboard.test.ts` |
+| B3-13 | `chat-mode.spec.ts`, `chatPrompts.test.ts` |
+| B3-14 | `weak-practice.spec.ts` |
+| C-01 | `shell.spec.ts` (theo hệ điều hành, ghi nhớ, không nháy) |
+| C-02 | Kiểm tay qua ảnh `screenshots/` và ảnh chụp sáng, tối ở mỗi việc giao diện |
+| C-03 | axe trong các spec giao diện (tương phản, nhãn), `keyboard.spec.ts`, `shell.spec.ts` |
+| C-04 | Kiểm không cuộn ngang ở 360 px trong các spec giao diện, `full-loop.spec.ts` |
+| N-01 | `dashboard.spec.ts` (100 phiên), số đo mở trang qua 4G ở trên |
+| N-02 | `npm run e2e` (Chromium/Edge), `npm run e2e:browsers` (Firefox, WebKit/Safari) |
+| N-03 | `storage.spec.ts` |
+| N-04 | `migration.test.ts` |
+| R-01 | `srs.test.ts`, `review.spec.ts` |
+| R-02 | `countdown.test.ts`, `countdown.spec.ts` |
+| R-03 | `stories.test.ts`, `stories.spec.ts` |
+| R-04 | `questionBank.test.ts`, `question-bank.spec.ts` |
+
+**Còn chờ người dùng (chưa kiểm)**
+
+1. Push lên repo công khai và bật GitHub Pages với nguồn "GitHub Actions".
+2. Đăng `artifact/interview.html` thành artifact trong tài khoản Claude.
+3. Thử phỏng vấn trong ChatGPT Free bằng prompt sao chép từ web.

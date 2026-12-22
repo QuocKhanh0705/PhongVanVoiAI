@@ -1,7 +1,7 @@
 // Trọn vòng bản 1 (T14): phỏng vấn bằng AI giả, nạp file, thấy keyword yếu, tạo ghi chú, quét JD, keyword vào nhóm Đã có.
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { fixture } from './helpers';
+import { expectNoHorizontalScroll, fixture, setTheme } from './helpers';
 
 const A = 'http://localhost:5174/';
 const LONG = 'Retest là chạy lại đúng ca đã lỗi sau khi sửa, còn regression là chạy lại các ca liên quan để chắc không hỏng chức năng cũ.';
@@ -9,7 +9,20 @@ const JD = 'Công ty Mẫu tuyển Tester Junior. Yêu cầu bắt buộc: regre
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
-test('trọn vòng bản 1', async ({ page }) => {
+const VARIANTS = [
+  { name: 'sáng, 1280 px', theme: 'light' as const, width: 1280 },
+  { name: 'tối, 360 px', theme: 'dark' as const, width: 360 },
+];
+
+for (const v of VARIANTS) test(`trọn vòng bản 1 (${v.name}), không request ra tên miền khác`, async ({ page }) => {
+  await setTheme(page, v.theme); // web
+  await page.emulateMedia({ colorScheme: v.theme }); // Phần A theo hệ điều hành
+  await page.setViewportSize({ width: v.width, height: 800 });
+  const outside: string[] = [];
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (!['data:', 'blob:'].includes(u.protocol) && !['localhost', '127.0.0.1'].includes(u.hostname)) outside.push(r.url());
+  });
   // 1. Phỏng vấn trong Phần A với AI giả. Câu 2 (API testing) bỏ qua.
   await page.goto(A);
   await page.getByLabel('Cấp độ').selectOption('Junior');
@@ -28,6 +41,7 @@ test('trọn vòng bản 1', async ({ page }) => {
     await page.getByLabel('Câu trả lời của bạn').press('Enter');
   }
   await expect(page.getByTestId('overall')).toBeVisible();
+  await expectNoHorizontalScroll(page);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Tải file .md' }).click()]);
   const path = (await dl.path())!;
   expect(readFileSync(path, 'utf8')).toContain('"API testing"');
@@ -58,4 +72,6 @@ test('trọn vòng bản 1', async ({ page }) => {
   await page.getByRole('button', { name: 'Đọc kết quả' }).click();
   await expect(page.locator('#has')).toContainText('API testing');
   await expect(page.locator('#missing')).not.toContainText('API testing');
+  await expectNoHorizontalScroll(page);
+  expect(outside).toEqual([]);
 });

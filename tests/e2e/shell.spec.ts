@@ -48,12 +48,16 @@ test('lần đầu theo hệ điều hành, nút đổi ghi nhớ lựa chọn',
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
-test('điều hướng bằng bàn phím', async ({ page }) => {
+test('điều hướng bằng bàn phím', async ({ page, browserName }) => {
+  // WebKit (như Safari mặc định) không đưa Tab tới link, Alt+Tab cũng không trên Playwright Windows.
+  // Đây là hành vi trình duyệt, không phải lỗi app; Chromium và Firefox vẫn chạy test này.
+  test.skip(browserName === 'webkit', 'WebKit không Tab tới link theo mặc định');
+  const TAB = 'Tab';
   await page.goto('/');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(TAB);
   await expect(page.getByText('Bỏ qua điều hướng')).toBeFocused();
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(TAB);
+  await page.keyboard.press(TAB);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/notes$/);
 });

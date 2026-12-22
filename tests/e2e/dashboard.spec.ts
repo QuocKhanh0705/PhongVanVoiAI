@@ -70,6 +70,7 @@ test('nút Tạo ghi chú điền sẵn keyword và câu hỏi', async ({ page }
   await expect(d.getByLabel('Câu hỏi')).toHaveValue('INNER JOIN khác LEFT JOIN thế nào?');
   await d.getByLabel('Đáp án').fill('INNER JOIN chỉ lấy dòng khớp, LEFT JOIN giữ mọi dòng bảng trái.');
   await d.getByRole('button', { name: 'Lưu ghi chú' }).click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0); // chờ lưu xong rồi mới rời trang
   await page.goto('/');
   await expect(page.getByRole('article', { name: 'Cần nắm lại: SQL' }).getByRole('link', { name: 'Mở ghi chú' })).toBeVisible();
 });

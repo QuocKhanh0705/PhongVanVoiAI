@@ -4,12 +4,14 @@
   "scripts": {
     "dev": "vite",
     "dev:interview": "vite --config vite.interview.config.ts",
-    "check": "tsc --noEmit -p tsconfig.json && eslint . --max-warnings 0 && node scripts/run.mjs vitest run",
-    "e2e": "node scripts/run.mjs playwright test",
+    "check": "tsc --noEmit -p tsconfig.json && eslint . --max-warnings 0 && node scripts/run.mjs vitest run && node scripts/check-licenses.mjs",
+    "e2e": "node scripts/run.mjs playwright test --project=chromium",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "build:interview": "tsc --noEmit -p tsconfig.json && vite build --config vite.interview.config.ts",
     "preview": "vite preview",
-    "test": "node scripts/run.mjs vitest"
+    "test": "node scripts/run.mjs vitest",
+    "licenses": "node scripts/check-licenses.mjs",
+    "e2e:browsers": "node scripts/run.mjs playwright test --project=firefox --project=webkit"
   },
   "repository": {
     "type": "git",
