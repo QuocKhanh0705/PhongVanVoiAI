@@ -75,3 +75,15 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Đổi tên keyword thì tên cũ thành tên đồng nghĩa, để phiên cũ vẫn quy đổi được.
 - Đổi cài đặt (theme, link) không tính là "thay đổi dữ liệu" cho nhắc sao lưu. Nhập dữ liệu mẫu cũng không.
 - Không đánh index cho `isSample` (IndexedDB không index boolean), lọc thủ công.
+
+## T04. Khung giao diện — xong
+
+**Bằng chứng:** `npm run e2e` → `tests/e2e/shell.spec.ts` 6 test qua: axe (wcag2a/aa, 21a/aa) không lỗi ở 4 trang × 2 chế độ; 360 px không cuộn ngang trên 4 trang, thanh điều hướng ở đáy; chặn JS của app mà nền `html` vẫn là `rgb(31, 26, 23)` (không nháy trắng); lần đầu theo hệ điều hành, nút đổi ghi nhớ sau khi tải lại; điều hướng bằng bàn phím. `npm run check` qua. Đã chụp và xem màn hình Cài đặt ở 1280 px sáng và 360 px tối.
+
+**Đã làm:** `src/ui/theme.css` (biến màu theo `03`, chữ phụ và viền pha bằng `color-mix`), `theme.ts`, `components.tsx` (nút, ô nhập, chọn, nhãn keyword, ô nhập keyword có gợi ý, thẻ, sao chép, tải file), `Dialog.tsx` (`<dialog>` cho hộp thoại và ngăn bên, hộp xác nhận dạng Promise), `Toast.tsx` (Hoàn tác 5 giây, `aria-live`), `Layout.tsx` (thanh bên ≥ 768 px, thanh dưới < 768 px, nút đổi sáng/tối, banner nhắc sao lưu), `useLive.ts` (dùng `liveQuery` có sẵn trong Dexie, không thêm `dexie-react-hooks`).
+
+**Quyết định tự đưa ra**
+
+- Nhãn keyword là nền `--accent` chữ `--on-accent` (5,3:1 ở chế độ sáng), để nổi hơn mọi trường khác (B1-02). Nền accent nhạt với chữ accent chỉ đạt ~4,3:1 nên không dùng.
+- `index.html` có một khối `<style>` nhỏ đặt nền trang theo `data-theme`, để không nháy trắng cả khi CSS của app chưa nạp.
+- Mục "Ôn tập" chưa hiện trên điều hướng cho tới T20.

@@ -1,0 +1,33 @@
+import { HashRouter, Route, Routes } from 'react-router';
+import { Layout } from './ui/Layout';
+import { ToastProvider } from './ui/Toast';
+import { ConfirmProvider } from './ui/Dialog';
+import { DashboardPage } from './features/dashboard/DashboardPage';
+import { NotesPage } from './features/notes/NotesPage';
+import { JobsPage } from './features/jobs/JobsPage';
+import { SettingsPage } from './features/settings/SettingsPage';
+
+function NotFound() {
+  return <div className="page-head"><h1>Không tìm thấy trang</h1></div>;
+}
+
+export function App() {
+  return (
+    <ToastProvider>
+      <ConfirmProvider>
+        <HashRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<DashboardPage />} />
+              <Route path="notes" element={<NotesPage />} />
+              <Route path="jobs" element={<JobsPage />} />
+              <Route path="jobs/:id" element={<JobsPage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </HashRouter>
+      </ConfirmProvider>
+    </ToastProvider>
+  );
+}

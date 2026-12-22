@@ -8,6 +8,11 @@
     <meta name="color-scheme" content="light dark" />
     <title>Interview Coach</title>
     <link rel="icon" href="data:," />
+    <style>
+      /* Nền tối thiểu trước khi CSS của app nạp xong, để không nháy trắng. */
+      html { background: #fff8ef; color: #3b2a20; }
+      html[data-theme='dark'] { background: #1f1a17; color: #f6ebdd; color-scheme: dark; }
+    </style>
     <script>
       // Đặt theme trước khi vẽ trang để không nháy màu (C-01).
       (function () {
