@@ -255,6 +255,24 @@ export class Repo {
     });
   }
 
+  /** Nhập nhiều ghi chú trong một transaction (bộ câu hỏi mẫu). Lỗi thì không ghi câu nào. */
+  async createNotes(forms: readonly NoteForm[]): Promise<Note[]> {
+    return this.rw(['keywords', 'notes'], async () => {
+      const out: Note[] = [];
+      for (const form of forms) {
+        const keywordIds = await this.resolveKeywordIdsInTx(form.keywords);
+        const now = this.nowIso();
+        const note: Note = {
+          id: newId(), ...noteFields(form), keywordIds, ...manualMastery(form.mastery, this.today()),
+          lastReviewedAt: null, createdAt: now, updatedAt: now,
+        };
+        await this.db.notes.add(note);
+        out.push(note);
+      }
+      return out;
+    });
+  }
+
   async updateNote(id: string, form: NoteForm): Promise<Note> {
     return this.rw(['keywords', 'notes'], async () => {
       const old = await this.db.notes.get(id);

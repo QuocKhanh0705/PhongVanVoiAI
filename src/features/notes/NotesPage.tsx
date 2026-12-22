@@ -9,6 +9,7 @@ import { buildNoteIndex, buildStoryIndex, filterNotes, filterStories, type NoteF
 import { DIFFICULTY_LABELS, MASTERY_LABELS, type Keyword, type Note, type NoteForm } from '../../core/schemas';
 import { EMPTY_NOTE_FORM, NoteFormDrawer, noteToForm } from './NoteFormDrawer';
 import { StoriesTab } from '../stories/StoriesTab';
+import { QuestionBankDialog } from './QuestionBankDialog';
 
 /** Kho chuyện STAR (bản 2, T23). */
 const STORIES_ENABLED = true;
@@ -69,6 +70,7 @@ function NotesTab() {
   const [filter, setFilter] = useState<NoteFilter>({ query: params.get('q') ?? '', role: '', difficulty: '', mastery: '' });
   const query = useDeferredValue(filter.query);
   const [editing, setEditing] = useState<Note | null>(null);
+  const [bankOpen, setBankOpen] = useState(false);
   // Mở form tạo mới điền sẵn từ Dashboard: #/notes?new=1&keyword=...&question=...
   const [creating, setCreating] = useState<Partial<NoteForm> | null>(() => {
     if (params.get('new') !== '1') return null;
@@ -126,7 +128,10 @@ function NotesTab() {
               onChange={(e) => setFilter({ ...filter, query: e.target.value })}
             />
           </div>
-          <Button variant="primary" onClick={() => setCreating({})}>Thêm ghi chú</Button>
+          <div className="row">
+            <Button onClick={() => setBankOpen(true)}>Bộ câu hỏi mẫu</Button>
+            <Button variant="primary" onClick={() => setCreating({})}>Thêm ghi chú</Button>
+          </div>
         </div>
         <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))' }}>
           <SelectField label="Vị trí" value={filter.role} onChange={(e) => setFilter({ ...filter, role: e.target.value })}
@@ -141,7 +146,10 @@ function NotesTab() {
       {notes.length === 0 ? (
         <Empty>
           <p>Lưu câu hỏi đầu tiên bạn muốn nhớ.</p>
-          <Button variant="primary" onClick={() => setCreating({})}>Thêm ghi chú</Button>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <Button variant="primary" onClick={() => setCreating({})}>Thêm ghi chú</Button>
+            <Button onClick={() => setBankOpen(true)}>Xem bộ câu hỏi mẫu</Button>
+          </div>
         </Empty>
       ) : (
         <>
@@ -164,6 +172,7 @@ function NotesTab() {
         </>
       )}
 
+      {bankOpen && <QuestionBankDialog notes={notes} onClose={() => setBankOpen(false)} />}
       {creating && <NoteFormDrawer initial={{ ...EMPTY_NOTE_FORM, ...creating }} onClose={() => setCreating(null)} />}
       {editing && <NoteFormDrawer key={editing.id} note={editing} initial={noteToForm(editing, kwMap)} onClose={() => setEditing(null)} />}
     </div>

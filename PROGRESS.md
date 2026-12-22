@@ -348,3 +348,21 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 
 - Thẻ "So CV với JD" ở cuối trang chi tiết JD, dùng nội dung JD đã lưu. CV chỉ nằm trong state của React; không tự lưu nháp.
 - Nhắc xóa số điện thoại, địa chỉ, email trước khi dán, giống lời nhắc khi quét JD.
+
+## T32. Bộ câu hỏi mẫu — xong
+
+**Bằng chứng**
+
+- `tests/unit/questionBank.test.ts` 36 test qua: bộ có 32 câu (trong khoảng 28-35), mọi câu là IT, Tester, ghi nguồn "Bộ câu hỏi mẫu của app"; mỗi câu một test đạt `noteFormSchema`; không trùng câu hỏi sau chuẩn hóa; có đủ ba độ khó; nhập cả bộ trong một transaction, keyword dùng chung, nhập xong thì mọi câu bị nhận ra là đã có.
+- `tests/e2e/question-bank.spec.ts` 3 test qua: mở từ Ghi chú, có lời nhắc đọc lại; xem trước đáp án; chọn 2 câu, nhập; mở lại thì 2 câu đó bị khóa và ghi "Đã có"; "Chọn tất cả" chỉ chọn câu chưa có; nhập phần còn lại; mọi câu mới đến hạn ôn hôm nay; sáng và tối 360 px không cuộn ngang, axe không lỗi.
+- `npm run check` → 160 passed. `npm run e2e` → 62 passed.
+- Đã chụp và xem ngăn "Bộ câu hỏi mẫu IT Tester": sáng 1280, tối 360.
+
+**Đã làm:** `src/core/questionBank.ts` (32 câu), `src/features/notes/QuestionBankDialog.tsx`, nút "Bộ câu hỏi mẫu" trong Ghi chú (và "Xem bộ câu hỏi mẫu" khi chưa có ghi chú), `repo.createNotes` nhập nhiều ghi chú trong một transaction.
+
+**Cần người dùng đọc lại:** toàn bộ 32 câu hỏi và đáp án trong `src/core/questionBank.ts` do agent tự soạn (không chép từ sách hay website). Nội dung có thể chưa khớp kinh nghiệm hoặc cách gọi tên ở nơi bạn ứng tuyển; hãy đọc và sửa trước khi học thuộc. Trong app, ngăn chọn câu cũng nhắc điều này.
+
+**Quyết định tự đưa ra**
+
+- Câu nhập vào ở mức "Chưa nhớ", đến hạn ôn ngay hôm nay.
+- Câu đã có trong kho (trùng câu hỏi sau chuẩn hóa) không cho chọn lại, để không tạo bản trùng.
