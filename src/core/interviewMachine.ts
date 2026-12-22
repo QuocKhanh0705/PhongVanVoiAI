@@ -64,6 +64,8 @@ export type MachineEvent =
   | { type: 'FAIL'; code: string; message: string }
   | { type: 'RETRY' }
   | { type: 'SCORED'; batch: number[]; response: ScoreResponse; now: string }
+  /** Lấy lại câu trả lời vừa gửi để sửa (khi AI từ chối xử lý). */
+  | { type: 'EDIT_LAST_ANSWER' }
   | { type: 'RESET' };
 
 export function initialState(setup: InterviewSetup | null = null): MachineState {
@@ -295,6 +297,20 @@ export function reduce(s: MachineState, e: MachineEvent): MachineState {
         },
       };
       return nextScoreBatch(next) ? next : finalize(next);
+    }
+
+    case 'EDIT_LAST_ANSWER': {
+      const cur = current(s);
+      const last = s.transcript[s.transcript.length - 1];
+      if (s.phase !== 'error' || s.error?.retry !== 'asking' || !cur || last?.speaker !== 'candidate' || last.text === SKIP_TEXT || !cur.answers.length) return s;
+      const answers = cur.answers.slice(0, -1);
+      return {
+        ...s, phase: 'waiting_answer', error: null, transcript: s.transcript.slice(0, -1),
+        questions: withCurrent(s, (q) => ({
+          ...q, answers, dialogue: q.dialogue.slice(0, -1),
+          status: q.status === 'skipped' ? 'skipped' : answers.length ? 'answered' : 'pending',
+        })),
+      };
     }
 
     case 'RESET':

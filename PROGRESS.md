@@ -171,7 +171,7 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 
 ## T10. Phần A, máy trạng thái và AI giả — xong
 
-**Bằng chứng:** `tests/unit/interviewMachine.test.ts` 20 test qua, `npm run check` → 79 passed. Các nhánh: hết câu (câu chính cuối đủ 2 câu phụ thì chấm luôn, không gọi AI), AI chọn finish, dừng giữa chừng (bỏ câu đang hiện chưa trả lời, cả lời thoại của nó), dừng khi đang ở câu phụ, dừng khi chưa trả lời câu nào (về thiết lập, không báo cáo), bỏ qua câu chính (skipped, 0 điểm, "Ôn lại: ..."), bỏ qua câu phụ (vẫn answered), bỏ qua ở câu cuối, quá 2 câu phụ (không còn follow_up), AI trả hành động không được phép (invalid_json, Thử lại quay về bước vừa lỗi), lỗi không mất câu trả lời, keyword ưu tiên 5/10/15 câu → 4/7/11 câu đầu (≥ 70%, quay vòng), chấm theo nhóm 5 câu và thử lại đúng nhóm lỗi, prompt không còn `{{`, phong cách không đổi prompt chấm, file `.md` tạo ra đọc lại được.
+**Bằng chứng:** `tests/unit/interviewMachine.test.ts` 20 test qua (T11 thêm 1 → 21), `npm run check` → 79 passed. Các nhánh: hết câu (câu chính cuối đủ 2 câu phụ thì chấm luôn, không gọi AI), AI chọn finish, dừng giữa chừng (bỏ câu đang hiện chưa trả lời, cả lời thoại của nó), dừng khi đang ở câu phụ, dừng khi chưa trả lời câu nào (về thiết lập, không báo cáo), bỏ qua câu chính (skipped, 0 điểm, "Ôn lại: ..."), bỏ qua câu phụ (vẫn answered), bỏ qua ở câu cuối, quá 2 câu phụ (không còn follow_up), AI trả hành động không được phép (invalid_json, Thử lại quay về bước vừa lỗi), lỗi không mất câu trả lời, keyword ưu tiên 5/10/15 câu → 4/7/11 câu đầu (≥ 70%, quay vòng), chấm theo nhóm 5 câu và thử lại đúng nhóm lỗi, prompt không còn `{{`, phong cách không đổi prompt chấm, file `.md` tạo ra đọc lại được.
 
 **Đã làm:** `src/core/interviewMachine.ts` (reducer thuần), `src/core/interviewAI.ts` (schema lượt hỏi và chấm điểm, dựng prompt, kiểm `allowedActions` và đủ số câu), `interview/src/ai.ts` (`InterviewAI`, `ClaudeAI` dùng `window.claude.use('sample')`, lưu file qua `downloads`), `interview/src/mockAI.ts` (kịch bản `?mock=normal|rate_limited_once|invalid_json_once|refused_once|upstream_error_once|score_invalid_once|not_granted`).
 
@@ -182,3 +182,23 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Khi có keyword ưu tiên, app ép keyword đầu tiên của câu chính là `targetKeyword` nếu AI quên, để đảm bảo A-10 bằng mã.
 - Câu bỏ qua ghi vào lịch sử là "(Bỏ qua)".
 - `cancelled` được xử lý ở giao diện (T11): không báo lỗi, giữ phiên, cho gọi lại.
+
+## T11. Phần A, giao diện — xong
+
+**Bằng chứng**
+
+- `npm run e2e -- interview` → 9 passed (`tests/e2e/interview.spec.ts`): trọn vòng với AI giả (thiết lập thiếu cấp độ thì khóa nút, Shift+Enter xuống dòng, câu trả lời ngắn → câu hỏi thêm không tính vào tổng, bỏ qua, báo cáo, tải file `interview_tester_<ngày>_<HHmm>.md`, dán file đó vào Dashboard của web → nạp được, điểm mới nhất trùng điểm báo cáo, keyword câu bỏ qua vào "Cần nắm lại"); hết lượt giữa chừng không mất câu trả lời và chữ đang gõ, Thử lại do người dùng bấm; AI từ chối → Sửa câu trả lời đưa câu cũ về ô nhập; JSON sai → Thử lại; chấm lỗi một nhóm → thử lại đúng nhóm; dừng khi chưa trả lời câu nào → về thiết lập; tải lại trang → hiện "Tiếp tục", phiên và chữ đang gõ còn nguyên; `not_granted` → chế độ khung chat, prompt không còn `{{`; 360 px không cuộn ngang; axe không lỗi ở thiết lập, khung chat, báo cáo.
+- `npm run e2e` toàn bộ → 31 passed. `npm run check` → 80 passed.
+- Đã chụp và xem: thiết lập (sáng 1280), hội thoại và báo cáo (sáng 1280, tối 360).
+- `npm run build:interview` thử → 105 KB, không có chữ `createMockAI`, không `http` trong `src`/`href` (bản chính thức ở T12).
+
+**Đã làm:** `interview/src/main.ts` (thiết lập, banner phiên đang dở, khung chat `role="log"`, chỉ báo đang soạn có nút Hủy, banner lỗi, ô nhập lớn dần, đồng hồ dừng khi tab ẩn, màn chấm "Đang chấm câu x-y...", báo cáo, tải/sao chép `.md`), `interview/src/style.css`, sự kiện `EDIT_LAST_ANSWER` trong máy trạng thái.
+
+**Quyết định tự đưa ra**
+
+- Lưu phiên và chữ đang gõ vào `localStorage` (`ic-interview-state-v1`, `ic-interview-draft-v1`). Mở lại trang không tự gọi AI: người dùng bấm Tiếp tục.
+- Lỗi không bao giờ tự gọi lại; mọi lần gọi lại do người dùng bấm.
+- Câu bỏ qua được máy chấm 0 điểm, không gửi AI chấm, nên không có đáp án tham khảo.
+- Hủy (đang soạn câu hỏi) chuyển về trạng thái tạm dừng, nút Tiếp tục.
+- Nhãn "Bạn" trong tin của người dùng bỏ `opacity` vì axe báo thiếu tương phản trên nền màu nhấn.
+- `vite.config.ts` thêm `optimizeDeps.entries: ['index.html']`: Vite dev của web từng quét cả `interview/index.html`, gặp alias `@mock` không có, bỏ bước pre-bundle và làm React hỏng ở dev.

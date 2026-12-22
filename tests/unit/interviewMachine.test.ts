@@ -132,6 +132,17 @@ describe('máy trạng thái phỏng vấn', () => {
     expect(() => validateTurn('không phải object', ['next_question'])).toThrow(AIError);
   });
 
+  it('AI từ chối: lấy lại câu trả lời để sửa', () => {
+    let s = run(start(), q(1), ans('Bản nháp'), { type: 'FAIL', code: 'refused', message: 'x' });
+    s = run(s, { type: 'EDIT_LAST_ANSWER' });
+    expect(s.phase).toBe('waiting_answer');
+    expect(s.questions[0]!.status).toBe('pending');
+    expect(s.questions[0]!.answers).toEqual([]);
+    expect(s.transcript.map((x) => x.speaker)).toEqual(['interviewer']);
+    s = run(s, ans('Bản đã sửa'));
+    expect(s.questions[0]!.answers).toEqual(['Bản đã sửa']);
+  });
+
   it('lỗi khi đang trả lời không mất câu trả lời đã có', () => {
     let s = run(start(), q(1), ans('Câu trả lời quan trọng'));
     s = run(s, { type: 'FAIL', code: 'rate_limited', message: 'hết lượt' });

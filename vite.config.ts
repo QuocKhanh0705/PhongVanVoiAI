@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist', emptyOutDir: true },
   server: { port: 5173, strictPort: true },
+  // Chỉ quét trang web; interview/ có cấu hình riêng (alias @mock).
+  optimizeDeps: { entries: ['index.html'] },
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['tests/unit/**/*.test.ts'],
