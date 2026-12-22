@@ -3,7 +3,9 @@ import { z } from 'zod';
 
 z.config(z.locales.vi());
 
-export const LEVELS = ['Intern', 'Fresher', 'Junior', 'Middle', 'Senior'] as const;
+import { LEVELS } from './levels';
+
+export { LEVELS };
 export const levelSchema = z.enum(LEVELS);
 export type Level = z.infer<typeof levelSchema>;
 

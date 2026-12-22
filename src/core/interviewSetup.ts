@@ -1,17 +1,17 @@
 // Thiết lập một buổi phỏng vấn (A-01) và prompt cho cách phỏng vấn trong khung chat (B3-13, docs/04 mục 6).
-import { z } from 'zod';
-import { levelSchema } from './schemas';
+import * as z from 'zod/mini';
+import { LEVELS } from './levels';
 import { fillTemplate, jsonEscape, listOrNone, LANGUAGE_NAMES, STYLES, type InterviewStyle } from './prompt';
 
 export const QUESTION_COUNTS = [5, 10, 15] as const;
 
 export const setupSchema = z.object({
-  industry: z.string().trim().min(1, 'Hãy nhập ngành.'),
-  role: z.string().trim().min(1, 'Hãy nhập vị trí.'),
-  level: levelSchema,
+  industry: z.string().check(z.trim(), z.minLength(1, 'Hãy nhập ngành.')),
+  role: z.string().check(z.trim(), z.minLength(1, 'Hãy nhập vị trí.')),
+  level: z.enum(LEVELS),
   totalQuestions: z.union([z.literal(5), z.literal(10), z.literal(15)]),
   language: z.enum(['vi', 'en']),
-  keywords: z.array(z.string().trim().min(1)).max(40),
+  keywords: z.array(z.string().check(z.trim(), z.minLength(1))).check(z.maxLength(40)),
   style: z.enum(['friendly', 'strict', 'probing']),
 });
 export type InterviewSetup = z.infer<typeof setupSchema>;

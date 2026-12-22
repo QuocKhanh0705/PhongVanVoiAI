@@ -168,3 +168,17 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Cấp độ không có mặc định (A-01 bắt buộc chọn), ngành mặc định IT, vị trí Tester, 5 câu, tiếng Việt.
 - Ô phong cách (A-12, bản 2) có luôn vì prompt khung chat đã có chỗ `{{style}}`; mặc định Thân thiện.
 - Ô keyword bỏ gạch đầu dòng ("- ", "1. ") nhưng giữ số ở đầu keyword (ví dụ "3D testing").
+
+## T10. Phần A, máy trạng thái và AI giả — xong
+
+**Bằng chứng:** `tests/unit/interviewMachine.test.ts` 20 test qua, `npm run check` → 79 passed. Các nhánh: hết câu (câu chính cuối đủ 2 câu phụ thì chấm luôn, không gọi AI), AI chọn finish, dừng giữa chừng (bỏ câu đang hiện chưa trả lời, cả lời thoại của nó), dừng khi đang ở câu phụ, dừng khi chưa trả lời câu nào (về thiết lập, không báo cáo), bỏ qua câu chính (skipped, 0 điểm, "Ôn lại: ..."), bỏ qua câu phụ (vẫn answered), bỏ qua ở câu cuối, quá 2 câu phụ (không còn follow_up), AI trả hành động không được phép (invalid_json, Thử lại quay về bước vừa lỗi), lỗi không mất câu trả lời, keyword ưu tiên 5/10/15 câu → 4/7/11 câu đầu (≥ 70%, quay vòng), chấm theo nhóm 5 câu và thử lại đúng nhóm lỗi, prompt không còn `{{`, phong cách không đổi prompt chấm, file `.md` tạo ra đọc lại được.
+
+**Đã làm:** `src/core/interviewMachine.ts` (reducer thuần), `src/core/interviewAI.ts` (schema lượt hỏi và chấm điểm, dựng prompt, kiểm `allowedActions` và đủ số câu), `interview/src/ai.ts` (`InterviewAI`, `ClaudeAI` dùng `window.claude.use('sample')`, lưu file qua `downloads`), `interview/src/mockAI.ts` (kịch bản `?mock=normal|rate_limited_once|invalid_json_once|refused_once|upstream_error_once|score_invalid_once|not_granted`).
+
+**Quyết định tự đưa ra**
+
+- Bản artifact phải dưới 150 KB và không minify. zod bản đầy đủ đã chiếm ~170 KB, nên các module Phần A dùng (`interviewAI.ts`, `interviewSetup.ts`) chuyển sang `zod/mini` (cùng gói zod, không thêm thư viện), và `buildMarkdown` tách ra `markdownWrite.ts` không import schema lúc chạy. Bản build thử: 59 KB khi chưa có giao diện.
+- `keywordQuota` = `ceil(0,7 × n)` có trừ sai số dấu phẩy động (0,7 × 10 = 7,000000000000001 sẽ ra 8 nếu không trừ).
+- Khi có keyword ưu tiên, app ép keyword đầu tiên của câu chính là `targetKeyword` nếu AI quên, để đảm bảo A-10 bằng mã.
+- Câu bỏ qua ghi vào lịch sử là "(Bỏ qua)".
+- `cancelled` được xử lý ở giao diện (T11): không báo lỗi, giữ phiên, cho gọi lại.
