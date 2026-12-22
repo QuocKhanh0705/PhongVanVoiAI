@@ -87,3 +87,20 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Nhãn keyword là nền `--accent` chữ `--on-accent` (5,3:1 ở chế độ sáng), để nổi hơn mọi trường khác (B1-02). Nền accent nhạt với chữ accent chỉ đạt ~4,3:1 nên không dùng.
 - `index.html` có một khối `<style>` nhỏ đặt nền trang theo `data-theme`, để không nháy trắng cả khi CSS của app chưa nạp.
 - Mục "Ôn tập" chưa hiện trên điều hướng cho tới T20.
+
+## T05. Ghi chú — xong
+
+**Bằng chứng**
+
+- `npx playwright test notes` → 2 passed: "thêm, sửa, tìm không dấu, xóa rồi hoàn tác" (kể cả lỗi tại trường, hỏi lại khi đóng form chưa lưu, keyword "regression   testing" dùng chung với "Regression Testing", lọc mức độ thuộc, axe trên form); "gộp keyword trong Cài đặt chuyển ghi chú theo".
+- `tests/unit/search.test.ts`: "1.000 ghi chú: dựng chỉ mục và tìm dưới 0,3 giây" qua; tìm không dấu và tên đồng nghĩa.
+- `tests/unit/db.test.ts`: "gộp keyword chuyển ghi chú, JD và câu chuyện".
+- Đã xem màn hình Ghi chú 1280 px sáng và form 360 px tối.
+
+**Đã làm:** `src/core/search.ts`, `src/features/notes/{NotesPage,NoteFormDrawer}.tsx`, `src/features/settings/KeywordManager.tsx` (đổi tên, tên đồng nghĩa, gộp, dọn, báo trùng kèm nút Gộp).
+
+**Quyết định tự đưa ra**
+
+- Form chỉ hiện lỗi sau lần bấm Lưu đầu tiên, sau đó cập nhật ngay khi gõ; focus nhảy tới trường lỗi đầu.
+- Danh sách hiện tối đa 200 thẻ một lúc (tìm vẫn trên toàn bộ), để trang nhẹ với 1.000 ghi chú.
+- Cảnh báo câu hỏi trùng (B1-07, bản 2) làm luôn vì chỉ vài dòng: so sau khi bỏ dấu, dấu câu, khoảng trắng.

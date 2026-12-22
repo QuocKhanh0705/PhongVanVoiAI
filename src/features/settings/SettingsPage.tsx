@@ -2,6 +2,7 @@ import { Card, Choices } from '../../ui/components';
 import { applyTheme, storedTheme } from '../../ui/theme';
 import { repo } from '../../db';
 import { useState } from 'react';
+import { KeywordManager } from './KeywordManager';
 import type { Theme } from '../../core/schemas';
 
 export function SettingsPage() {
@@ -23,6 +24,7 @@ export function SettingsPage() {
             }}
           />
         </Card>
+        <KeywordManager />
       </div>
     </>
   );
