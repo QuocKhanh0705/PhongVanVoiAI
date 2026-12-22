@@ -202,3 +202,20 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Hủy (đang soạn câu hỏi) chuyển về trạng thái tạm dừng, nút Tiếp tục.
 - Nhãn "Bạn" trong tin của người dùng bỏ `opacity` vì axe báo thiếu tương phản trên nền màu nhấn.
 - `vite.config.ts` thêm `optimizeDeps.entries: ['index.html']`: Vite dev của web từng quét cả `interview/index.html`, gặp alias `@mock` không có, bỏ bước pre-bundle và làm React hỏng ở dev.
+
+## T12. Build Phần A — xong
+
+**Bằng chứng**
+
+- `npm run build:interview` → `artifact/interview.html` 105,2 KB (dưới 150 KB), một file, `minify: false`.
+- `npm run e2e -- artifact` → 2 passed (`tests/e2e/artifact.spec.ts`): dưới 150 KB, không `src`/`href` trỏ `http(s):`, không `<script src>` hay stylesheet ngoài, không chứa `MockAI`, mã không minify (hơn 1000 dòng, còn tên hàm); mở bằng `file://` (ngoài Claude) thì hiện "Trang này không chạy bên trong Claude nên không gọi được AI.", không có nút Bắt đầu, sao chép prompt phỏng vấn ra chữ không còn `{{`, axe không lỗi, không có request nào ra ngoài.
+- `npm run check` → 80 passed.
+
+**Đã làm:** `artifact/HUONG-DAN-DANG.md` (các bước trong `docs/04-phan-a.md` mục 7, viết cho người không lập trình, thêm cách cập nhật bản mới).
+
+**Quyết định tự đưa ra**
+
+- Ô `pre` hiện prompt hoặc nội dung `.md` có `tabindex="0"` để cuộn được bằng bàn phím (axe `scrollable-region-focusable`).
+- Test đọc đúng file đã commit. T13 thêm bước CI build lại Phần A và báo lỗi nếu file commit khác bản build, để file không bị cũ.
+
+**Chưa kiểm:** gọi Claude thật trong artifact (`window.claude.use('sample')`, lưu file qua `downloads`). Chỉ kiểm được sau khi người dùng đăng artifact trong tài khoản của họ.

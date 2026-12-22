@@ -297,7 +297,7 @@ function chatPanel(): HTMLElement {
       h('li', { text: 'Hết buổi, bấm Sao chép prompt chấm điểm và dán vào cùng khung chat.' }),
       h('li', { text: 'Sao chép câu trả lời của AI, dán vào Dashboard của web (nút Dán nội dung).' })),
   );
-  const out = h('pre', { 'aria-label': 'Nội dung vừa sao chép', hidden: true });
+  const out = h('pre', { 'aria-label': 'Nội dung vừa sao chép', tabindex: '0', hidden: true });
   const status = h('p', { role: 'status', class: 'small' });
   const copy = async (label: string, make: (setup: InterviewSetup) => string) => {
     const setup = getSetup();
@@ -574,7 +574,7 @@ function reportScreen(): HTMLElement {
         dispatch({ type: 'RESET' }, false);
       })),
     status));
-  const mdBox = h('pre', { hidden: true, 'aria-label': 'Nội dung file .md', text: markdown() });
+  const mdBox = h('pre', { hidden: true, tabindex: '0', 'aria-label': 'Nội dung file .md', text: markdown() });
   wrap.append(mdBox);
   return wrap;
 }
