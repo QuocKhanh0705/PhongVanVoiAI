@@ -235,3 +235,17 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - CI không chạy Playwright (kế hoạch chỉ yêu cầu `check` và `build`), để workflow nhanh. e2e chạy trên máy bằng `npm run e2e`.
 
 **Chưa kiểm (cần tài khoản của người dùng):** workflow chạy thật trên GitHub và trang Pages thật mở được. Cần người dùng push và chọn nguồn "GitHub Actions" trong Settings, Pages.
+
+## T14. README và rà soát bản 1 — xong
+
+**Bằng chứng**
+
+- `npm run e2e -- full-loop` → 1 passed (`tests/e2e/full-loop.spec.ts`): phỏng vấn 5 câu bằng AI giả với keyword ưu tiên SQL, API testing (bỏ qua câu API testing), tải file `.md`, nạp vào Dashboard qua ô chọn file, thấy "Cần nắm lại: API testing" (mức Cần ôn, 51 điểm), bấm Tạo ghi chú (form điền sẵn câu hỏi), lưu, thẻ đổi thành "Mở ghi chú", quét JD mẫu → API testing ở nhóm Đã có, không ở nhóm Chưa có.
+- `npm run check` → 80 passed. `npm run e2e` → 35 passed (1,2 phút).
+- Ảnh trong `screenshots/` chụp từ app thật (dashboard sáng, quét JD, phòng phỏng vấn, dashboard tối 390 px), đã mở xem.
+
+**Đã làm:** `README.md` (thay file UTF-16 một dòng cũ): app làm gì, ảnh màn hình, một vòng luyện, chạy trên máy, bảng lệnh, fork và bật Pages, đăng artifact, sao lưu, giới hạn, chi phí 0 đồng.
+
+**Quyết định tự đưa ra:** ảnh README để ở `screenshots/` ở gốc repo (không đặt trong `docs/` để giữ nguyên bộ tài liệu).
+
+**Báo cáo bản 1:** Phần A và Phần B chạy đủ vòng trên máy với AI giả. Chưa kiểm: Pages thật và artifact thật (cần tài khoản người dùng, xem cuối file).
