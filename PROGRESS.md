@@ -46,3 +46,14 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Phần A: alias `@mock` trỏ tới `mockAI.ts` khi chạy dev hoặc build mode `e2e` (ra `artifact/.test/`, bị gitignore), trỏ tới `mockAI.stub.ts` khi build thật, để artifact không chứa MockAI.
 - ESLint chặn `src/core` import React/Dexie/DOM và dùng `window`, `document`, `localStorage`.
 - `index.html` có CSP `connect-src 'self'` (chặn request ra tên miền khác, luật cứng 6). `ws://localhost:*` chỉ để Vite dev.
+
+## T02. Lõi nghiệp vụ — xong
+
+**Bằng chứng:** `npm run check` → `Test Files 3 passed, Tests 18 passed`. `tests/unit/core.test.ts` chứa đủ 9 test của `reference/core.test.mjs`, cùng giá trị kỳ vọng. `tests/unit/core-purity.test.ts` và luật ESLint kiểm `src/core` không import React/Dexie, không dùng DOM.
+
+**Đã làm:** `src/core/{scoring,text,keywords,markdown,keywordScores,schemas}.ts`. Schema zod cho SessionData, QuestionResult, Keyword, Note, form ghi chú (B1-01), Job, StoredSession, Story, Settings, kết quả quét JD, file sao lưu. `parseSession` = `parseMarkdown` + zod, báo `recalculated` khi điểm trong file khác điểm máy tính.
+
+**Quyết định tự đưa ra**
+
+- Thông báo lỗi zod dùng locale tiếng Việt có sẵn trong zod 4 (`z.locales.vi()`), không thêm thư viện.
+- `fold()` bỏ dấu (kể cả `đ`) cho tìm kiếm không dấu; `slugify()` dựa trên `fold()` cho `sessionId` và tên file.
