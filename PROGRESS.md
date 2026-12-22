@@ -136,3 +136,23 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - `StoredSession.date` của file khung chat lưu dạng `YYYY-MM-DD` người dùng chọn.
 - Trong DOMPurify cấm thẻ `img`, `video`, `iframe`, `svg`, `style`... để file .md không kéo tài nguyên từ tên miền khác (luật cứng 6).
 - Dữ liệu mẫu gồm 3 phiên IT Tester do agent soạn, `aiTool` = "Dữ liệu mẫu", nhãn "Mẫu". Nạp hoặc xóa dữ liệu mẫu không tính là thay đổi dữ liệu.
+
+## T08. Dashboard — xong
+
+**Bằng chứng**
+
+- `tests/unit/dashboard.test.ts` (7 test) và `tests/e2e/dashboard.spec.ts` (4 test) qua. Số tính tay từ hai fixture (phiên khung chat đặt ngày 15/12, phiên artifact 22/12): 2 phiên, gần nhất 65, +34; keyword cần nắm lại 2 (SQL 0 "Ôn gấp", boundary value analysis 50 "Cần ôn"); radar gần nhất 3.0/2.5/3.5/4.5/3.0 so với trước 3.0/2.0/3.0/4.0/4.0; cách trả lời 50 từ, 96 giây, 2 từ rào đón (bỏ qua `null` của phiên khung chat). Màn hình khớp đúng các số này.
+- Lọc 30 ngày (đồng hồ cố định 20/01/2027) đổi số phiên, chênh lệch, keyword, radar, ẩn xu hướng, lịch sử; lọc cấp độ không có phiên thì hiện "-".
+- Đổi sáng/tối: canvas đổi `data-series-color` từ `#b8481f` sang `#f2a477`, axe không lỗi.
+- 100 phiên (nhập qua file sao lưu): Dashboard vẽ xong trong 365 ms.
+- Nút "Tạo ghi chú" điền sẵn keyword SQL và câu "INNER JOIN khác LEFT JOIN thế nào?"; lưu xong nút đổi thành "Mở ghi chú".
+- `npm run e2e` toàn bộ: 20 passed. Đã xem Dashboard 1280 px sáng và 360 px tối; sửa thanh keyword quá ngắn và bảng lịch sử tràn trên điện thoại.
+
+**Đã làm:** `src/core/dashboard.ts`, `src/ui/charts.tsx` (Chart.js, chỉ đăng ký thành phần cần dùng), `src/features/dashboard/Sections.tsx`. Cài đặt có thêm: link artifact, sao lưu và nhập (hỏi Giữ bản cũ / Giữ cả hai / Thay thế khi trùng, hiện bảng số bản ghi thêm, thay, bỏ qua), dữ liệu mẫu, xóa toàn bộ (gõ XÓA).
+
+**Quyết định tự đưa ra**
+
+- Màu biểu đồ: theo `03`, đường dùng `--accent`. Chuỗi thứ hai của radar dùng `--series-2` (xanh `#257de0` / `#338ced`), nét đứt và điểm vuông để không chỉ phân biệt bằng màu. Đã chạy bộ kiểm tra màu của skill dataviz: cặp sáng qua hết; cặp tối báo `#f2a477` vượt dải độ sáng 0,005 (0,785 so với 0,78), nhưng tương phản và phân biệt mù màu đều qua. Giữ `#f2a477` vì đó là màu accent bắt buộc của bảng màu.
+- "Điểm theo keyword" vẽ bằng thanh HTML thay vì canvas: đọc được bằng trình đọc màn hình mà không cần bảng phụ. Thanh dưới 60 điểm màu `--review`, kèm ghi chú bằng chữ và nhãn ẩn "cần ôn/ôn gấp".
+- Radar: "trung bình các phiên trước" = trung bình mọi câu đã trả lời của các phiên trước trong bộ lọc.
+- Nhãn "Tự tin" trên web ghi "(đo qua cách viết)". File `.md` giữ nhãn "Tự tin (qua cách viết)" của `buildMarkdown` tham chiếu để không đổi chuẩn file.

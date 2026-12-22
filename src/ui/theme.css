@@ -7,6 +7,8 @@
   --on-accent: #ffffff;
   --good: #3f7345;
   --review: #b3372f;
+  /* Chuỗi thứ hai của biểu đồ (radar). Cặp với --accent đã qua kiểm tra phân biệt mù màu. */
+  --series-2: #257de0;
 
   /* Pha từ --text. Chữ phụ 75% vẫn đạt ~6:1 trên --bg và --surface ở cả hai chế độ. */
   --muted: color-mix(in srgb, var(--text) 75%, var(--bg));
@@ -41,6 +43,7 @@
   --on-accent: #1f1a17;
   --good: #9ccb9f;
   --review: #f08c82;
+  --series-2: #338ced;
   color-scheme: dark;
 }
 
