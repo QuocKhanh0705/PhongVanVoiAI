@@ -2,13 +2,14 @@
 import turnTpl from '../../prompts/artifact-turn.txt?raw';
 import scoreTpl from '../../prompts/artifact-score.txt?raw';
 import {
-  AIError, buildScorePrompt, buildTurnPrompt, validateScore, validateTurn,
-  type ScoreInput, type ScoreResponse, type TurnInput, type TurnResponse,
+  AIError, buildReferencePrompt, buildScorePrompt, buildTurnPrompt, validateReference, validateScore, validateTurn,
+  type ReferenceInput, type ReferenceResponse, type ScoreInput, type ScoreResponse, type TurnInput, type TurnResponse,
 } from '../../src/core/interviewAI';
 
 export interface InterviewAI {
   nextTurn(input: TurnInput, signal: AbortSignal): Promise<TurnResponse>;
   score(input: ScoreInput, signal: AbortSignal): Promise<ScoreResponse>;
+  referenceAnswers(input: ReferenceInput, signal: AbortSignal): Promise<ReferenceResponse>;
 }
 
 interface Sample {
@@ -72,6 +73,16 @@ export class ClaudeAI implements InterviewAI {
       const sample = await this.getSample();
       const raw = await sample.json(buildScorePrompt(scoreTpl, input), { cache: false, signal });
       return validateScore(raw, input.questions.map((q) => q.no));
+    } catch (e) {
+      throw toAIError(e);
+    }
+  }
+
+  async referenceAnswers(input: ReferenceInput, signal: AbortSignal): Promise<ReferenceResponse> {
+    try {
+      const sample = await this.getSample();
+      const raw = await sample.json(buildReferencePrompt(input), { cache: false, signal });
+      return validateReference(raw, input.questions.map((q) => q.no));
     } catch (e) {
       throw toAIError(e);
     }

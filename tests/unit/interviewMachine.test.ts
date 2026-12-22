@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  allowedActions, initialState, keywordQuota, nextScoreBatch, reduce, scoreInput, targetKeywordFor, turnInput,
+  allowedActions, initialState, keywordQuota, nextRefBatch, nextScoreBatch, reduce, refInput, scoreInput, targetKeywordFor, turnInput,
   type MachineEvent, type MachineState,
 } from '../../src/core/interviewMachine';
-import { AIError, buildScorePrompt, buildTurnPrompt, validateScore, validateTurn, type TurnResponse } from '../../src/core/interviewAI';
+import { AIError, buildReferencePrompt, buildScorePrompt, buildTurnPrompt, validateReference, validateScore, validateTurn, type TurnResponse } from '../../src/core/interviewAI';
 import type { InterviewSetup } from '../../src/core/interviewSetup';
 import { buildMarkdown, parseSession, sessionDataSchema } from '../../src/core';
 
@@ -216,6 +216,78 @@ describe('máy trạng thái phỏng vấn', () => {
     ], strengths: [], weaknesses: [] } });
     expect(s.session!.questions[0]!.referenceAnswer).toBe('Đáp án mẫu.');
     expect(s.session!.questions[1]!.referenceAnswer).toBeUndefined();
+  });
+});
+
+describe('đáp án tham khảo cho mọi câu dưới 60 điểm (A-11)', () => {
+  const low = { knowledge: 2, depth: 3, clarity: 3, relevance: 3, confidence: 3 }; // 53 điểm; AI quên soạn đáp án
+  const startKeep = (over: Partial<InterviewSetup> = {}) =>
+    reduce(initialState(), { type: 'START', setup: setup(over), now: NOW, keepReferenceAnswers: true });
+  const scoreLow: MachineEvent = { type: 'SCORED', batch: [1, 3], now: NOW, response: { results: [
+    { no: 1, scores: low, toReview: 'Ôn thêm', referenceAnswer: '' },
+    { no: 3, scores, toReview: '', referenceAnswer: '' },
+  ], strengths: [], weaknesses: [] } };
+
+  it('câu bỏ qua và câu dưới 60 điểm mà lượt chấm không có đáp án: gọi thêm một lần, chỉ gửi số câu và câu hỏi', () => {
+    let s = run(startKeep(), q(1), ans(), q(2), skip, q(3), ans(), stop, scoreLow);
+    expect(s.phase).toBe('scoring');
+    expect(nextScoreBatch(s)).toBe(null);
+    expect(nextRefBatch(s)).toEqual([1, 2]);
+    expect(refInput(s, [1, 2]).questions).toEqual([{ no: 1, question: 'Câu hỏi 1?' }, { no: 2, question: 'Câu hỏi 2?' }]);
+    const p = buildReferencePrompt(refInput(s, [1, 2]));
+    expect(p).not.toContain('{{');
+    expect(p).not.toContain('Em trả lời'); // không gửi câu trả lời
+    s = run(s, { type: 'REFS', batch: [1, 2], response: { results: [{ no: 1, referenceAnswer: 'Đáp án 1.' }, { no: 2, referenceAnswer: 'Đáp án 2.' }] } });
+    expect(s.phase).toBe('report');
+    const qs = s.session!.questions;
+    expect(qs.map((x) => [x.no, x.score, x.referenceAnswer])).toEqual([[1, 53, 'Đáp án 1.'], [2, 0, 'Đáp án 2.'], [3, 79, undefined]]);
+    expect(sessionDataSchema.safeParse(s.session).success).toBe(true);
+    expect(parseSession(buildMarkdown(s.session!, s.transcript)).data).toEqual(s.session);
+  });
+
+  it('phong cách không đổi prompt đáp án tham khảo', () => {
+    const a = run(startKeep({ style: 'friendly' }), q(1), skip, stop);
+    const b = run(startKeep({ style: 'strict' }), q(1), skip, stop);
+    expect(buildReferencePrompt(refInput(a, [1]))).toBe(buildReferencePrompt(refInput(b, [1])));
+  });
+
+  it('chỉ có câu bỏ qua: không chấm, vẫn soạn đáp án', () => {
+    const s = run(startKeep(), q(1), skip, stop);
+    expect(s.phase).toBe('scoring');
+    expect(s.scoring.batches).toEqual([]);
+    expect(nextRefBatch(s)).toEqual([1]);
+  });
+
+  it('lượt chấm đã có đáp án thì không gọi thêm', () => {
+    const s = run(startKeep(), q(1), ans(), stop, { type: 'SCORED', batch: [1], now: NOW, response: { results: [
+      { no: 1, scores: low, toReview: '', referenceAnswer: 'Có sẵn.' }], strengths: [], weaknesses: [] } });
+    expect(s.phase).toBe('report');
+    expect(s.session!.questions[0]!.referenceAnswer).toBe('Có sẵn.');
+  });
+
+  it('bản tắt đáp án tham khảo: không gọi thêm', () => {
+    const s = run(start(), q(1), ans(), q(2), skip, stop, { type: 'SCORED', batch: [1], now: NOW, response: { results: [
+      { no: 1, scores: low, toReview: '', referenceAnswer: '' }], strengths: [], weaknesses: [] } });
+    expect(s.phase).toBe('report');
+    expect(s.session!.questions.every((x) => x.referenceAnswer === undefined)).toBe(true);
+  });
+
+  it('gọi lỗi: Thử lại quay về đúng bước; Bỏ đáp án tham khảo thì ra báo cáo, không mất điểm', () => {
+    let s = run(startKeep(), q(1), ans(), q(2), skip, q(3), ans(), stop, scoreLow, { type: 'FAIL', code: 'rate_limited', message: '' });
+    expect(s.phase).toBe('error');
+    expect(run(s, { type: 'RETRY' }).phase).toBe('scoring');
+    expect(nextRefBatch(run(s, { type: 'RETRY' }))).toEqual([1, 2]);
+    s = run(s, { type: 'SKIP_REFS' });
+    expect(s.phase).toBe('report');
+    expect(s.session!.questions.map((x) => x.score)).toEqual([53, 0, 79]);
+    expect(s.session!.questions.every((x) => x.referenceAnswer === undefined)).toBe(true);
+  });
+
+  it('kiểm kết quả: thiếu câu, thừa câu hoặc rỗng đều là invalid_json', () => {
+    expect(validateReference({ results: [{ no: 1, referenceAnswer: ' A ' }] }, [1]).results[0]!.referenceAnswer).toBe('A');
+    for (const raw of [{ results: [] }, { results: [{ no: 1, referenceAnswer: 'A' }, { no: 2, referenceAnswer: 'B' }] }, { results: [{ no: 1, referenceAnswer: '  ' }] }, 'x']) {
+      expect(() => validateReference(raw, [1])).toThrow(AIError);
+    }
   });
 });
 

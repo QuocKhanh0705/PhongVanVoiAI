@@ -6,7 +6,7 @@ import { questionScore, sessionScore, WEAK_THRESHOLD } from './scoring';
 import { normalizeKeyword } from './keywords';
 import type { Scores, SessionData, TranscriptEntry } from './schemas';
 import type { InterviewSetup } from './interviewSetup';
-import type { ScoreInput, ScoreResponse, TurnAction, TurnInput, TurnResponse } from './interviewAI';
+import type { ReferenceInput, ReferenceResponse, ScoreInput, ScoreResponse, TurnAction, TurnInput, TurnResponse } from './interviewAI';
 
 export const MAX_FOLLOW_UPS = 2;
 export const SCORE_BATCH = 5;
@@ -48,6 +48,8 @@ export interface MachineState {
     results: Record<number, ScoredItem>;
     strengths: { no: number; text: string }[];
     weaknesses: { no: number; text: string }[];
+    /** Bản 2: đáp án tham khảo soạn riêng cho câu dưới 60 điểm mà lượt chấm chưa có (A-11). */
+    refs?: { batches: number[][]; results: Record<number, string> };
   };
   error: { code: string; message: string; retry: 'asking' | 'scoring' } | null;
   session: SessionData | null;
@@ -64,6 +66,9 @@ export type MachineEvent =
   | { type: 'FAIL'; code: string; message: string }
   | { type: 'RETRY' }
   | { type: 'SCORED'; batch: number[]; response: ScoreResponse; now: string }
+  | { type: 'REFS'; batch: number[]; response: ReferenceResponse }
+  /** Bỏ bước soạn đáp án tham khảo (khi gọi lỗi), ra báo cáo luôn. */
+  | { type: 'SKIP_REFS' }
   /** Lấy lại câu trả lời vừa gửi để sửa (khi AI từ chối xử lý). */
   | { type: 'EDIT_LAST_ANSWER' }
   | { type: 'RESET' };
@@ -120,6 +125,41 @@ export function nextScoreBatch(s: MachineState): number[] | null {
   return s.scoring.batches.find((b) => b.some((no) => !s.scoring.results[no])) ?? null;
 }
 
+/** Nhóm câu tiếp theo cần soạn đáp án tham khảo, sau khi đã chấm xong. */
+export function nextRefBatch(s: MachineState): number[] | null {
+  const refs = s.scoring.refs;
+  if (!refs || nextScoreBatch(s)) return null;
+  return refs.batches.find((b) => b.some((no) => !(no in refs.results))) ?? null;
+}
+
+export function refInput(s: MachineState, batch: readonly number[]): ReferenceInput {
+  return { setup: s.setup!, questions: s.questions.filter((q) => batch.includes(q.no)).map((q) => ({ no: q.no, question: q.question })) };
+}
+
+/** Câu dưới 60 điểm chưa có đáp án tham khảo: câu bỏ qua, và câu đã chấm mà AI không soạn đáp án. */
+function missingReferences(s: MachineState): number[] {
+  return s.questions.filter((q) => {
+    if (q.status === 'skipped') return true;
+    if (q.status !== 'answered') return false;
+    const r = s.scoring.results[q.no];
+    return !!r && questionScore('answered', r.scores) < WEAK_THRESHOLD && !r.referenceAnswer.trim();
+  }).map((q) => q.no);
+}
+
+/** Chấm xong mọi nhóm: soạn đáp án tham khảo còn thiếu (nếu bật), rồi ra báo cáo. */
+function afterScores(s: MachineState): MachineState {
+  if (nextScoreBatch(s)) return s;
+  if (s.keepReferenceAnswers && !s.scoring.refs) {
+    const need = missingReferences(s);
+    if (need.length) {
+      const batches: number[][] = [];
+      for (let i = 0; i < need.length; i += SCORE_BATCH) batches.push(need.slice(i, i + SCORE_BATCH));
+      return { ...s, phase: 'scoring', scoring: { ...s.scoring, refs: { batches, results: {} } } };
+    }
+  }
+  return finalize(s);
+}
+
 export function scoreInput(s: MachineState, batch: readonly number[]): ScoreInput {
   return {
     setup: s.setup!,
@@ -145,7 +185,7 @@ function startScoring(s: MachineState, reason: MachineState['endReason'], now: s
     ...s, phase: 'scoring', endReason: reason, endedAt: now, error: null,
     scoring: { batches, results: {}, strengths: [], weaknesses: [] },
   };
-  return batches.length ? next : finalize(next);
+  return afterScores(next);
 }
 
 /** Sau khi ứng viên trả lời hoặc bỏ qua: câu chính cuối mà hết lượt hỏi sâu thì chấm luôn, không gọi AI. */
@@ -158,12 +198,14 @@ function afterCandidate(s: MachineState, now: string): MachineState {
 
 export function finalize(s: MachineState): MachineState {
   const setup = s.setup!;
+  const refs = s.scoring.refs?.results ?? {};
   const questions = s.questions.filter((q) => q.status !== 'pending').map((q) => {
     const text = q.answers.join('\n');
     if (q.status === 'skipped') {
       return {
         no: q.no, question: q.question, keywords: q.keywords, status: 'skipped' as const, scores: null, score: 0,
         wordCount: null, responseSeconds: null, hedgeCount: null, toReview: `Ôn lại: ${q.keywords.join(', ')}`,
+        ...(s.keepReferenceAnswers && refs[q.no]?.trim() ? { referenceAnswer: refs[q.no]!.trim() } : {}),
       };
     }
     const r = s.scoring.results[q.no]!;
@@ -172,8 +214,8 @@ export function finalize(s: MachineState): MachineState {
       no: q.no, question: q.question, keywords: q.keywords, status: 'answered' as const, scores: r.scores, score,
       wordCount: countWords(text), responseSeconds: Math.round(q.seconds), hedgeCount: countHedges(text), toReview: r.toReview.trim(),
     };
-    return s.keepReferenceAnswers && score < WEAK_THRESHOLD && r.referenceAnswer.trim()
-      ? { ...base, referenceAnswer: r.referenceAnswer.trim() } : base;
+    const ref = r.referenceAnswer.trim() || refs[q.no]?.trim() || '';
+    return s.keepReferenceAnswers && score < WEAK_THRESHOLD && ref ? { ...base, referenceAnswer: ref } : base;
   });
   const nos = new Set(questions.map((q) => q.no));
   const remark = (xs: { no: number; text: string }[]) =>
@@ -296,8 +338,21 @@ export function reduce(s: MachineState, e: MachineEvent): MachineState {
           weaknesses: [...s.scoring.weaknesses, ...keep(e.response.weaknesses ?? [])],
         },
       };
-      return nextScoreBatch(next) ? next : finalize(next);
+      return afterScores(next);
     }
+
+    case 'REFS': {
+      const refs = s.scoring.refs;
+      if (s.phase !== 'scoring' || !refs) return s;
+      const results = { ...refs.results };
+      for (const r of e.response.results) if (e.batch.includes(r.no)) results[r.no] = r.referenceAnswer;
+      const next: MachineState = { ...s, scoring: { ...s.scoring, refs: { ...refs, results } } };
+      return nextRefBatch(next) ? next : finalize(next);
+    }
+
+    case 'SKIP_REFS':
+      if (!s.scoring.refs || (s.phase !== 'scoring' && !(s.phase === 'error' && s.error?.retry === 'scoring'))) return s;
+      return finalize(s);
 
     case 'EDIT_LAST_ANSWER': {
       const cur = current(s);

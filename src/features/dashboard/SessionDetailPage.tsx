@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { repo } from '../../db';
 import { useLive } from '../../ui/useLive';
-import { Badge, Button, downloadFile } from '../../ui/components';
+import { Badge, Button, Card, downloadFile } from '../../ui/components';
 import { useToast } from '../../ui/Toast';
 import { renderMarkdown } from '../../ui/markdown';
 import { parseSession } from '../../core/markdown';
@@ -32,6 +32,7 @@ export function SessionDetailPage() {
     navigate('/');
     toast({ message: 'Đã xóa phiên.', actionLabel: 'Hoàn tác', onAction: () => repo.restoreSession(deleted) });
   };
+  const refs = session.data.questions.filter((q) => q.referenceAnswer?.trim());
   const fileName = `interview_${session.sessionId.replace(/[^a-z0-9-]/gi, '-').slice(0, 60)}.md`;
 
   return (
@@ -50,6 +51,22 @@ export function SessionDetailPage() {
           <Button variant="danger" onClick={() => void remove()}>Xóa phiên</Button>
         </div>
       </div>
+      {refs.length > 0 && (
+        <div style={{ marginBottom: 'var(--space-4)' }}>
+          <Card title="Đáp án tham khảo" id="refs">
+            <p className="small muted" style={{ marginTop: 0 }}>AI soạn, cần kiểm lại.</p>
+            <div className="stack">
+              {refs.map((q) => (
+                <div key={q.no}>
+                  <h3 style={{ margin: 0 }}>Câu {q.no}: {q.question}</h3>
+                  <p className="muted small" style={{ margin: 0 }}>{q.status === 'skipped' ? 'Đã bỏ qua' : `${q.score} điểm`}</p>
+                  <p style={{ whiteSpace: 'pre-wrap', margin: 'var(--space-1) 0 0' }}>{q.referenceAnswer}</p>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
       <article className="card prose" aria-label="Nội dung phiên" dangerouslySetInnerHTML={{ __html: html }} />
     </>
   );

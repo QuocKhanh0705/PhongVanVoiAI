@@ -1,7 +1,10 @@
 // AI giả theo kịch bản cố định, chỉ dùng khi chạy dev hoặc build e2e (docs/04-phan-a.md, mục 8).
 // Chọn kịch bản bằng ?mock=<tên>: normal, rate_limited_once, invalid_json_once, refused_once,
-// score_invalid_once, not_granted, upstream_error_once.
-import { AIError, validateScore, validateTurn, type ScoreInput, type ScoreResponse, type TurnInput, type TurnResponse } from '../../src/core/interviewAI';
+// score_invalid_once, ref_failed_once, not_granted, upstream_error_once.
+import {
+  AIError, validateReference, validateScore, validateTurn,
+  type ReferenceInput, type ReferenceResponse, type ScoreInput, type ScoreResponse, type TurnInput, type TurnResponse,
+} from '../../src/core/interviewAI';
 import { countWords } from '../../src/core/text';
 import type { InterviewAI } from './ai';
 
@@ -28,6 +31,7 @@ function delay(ms: number, signal: AbortSignal) {
 export function createMockAI(scenario = 'normal', latencyMs = 120): InterviewAI {
   let turnCalls = 0;
   let scoreCalls = 0;
+  let refCalls = 0;
   const failOnce = (name: string, call: number, at: number) => scenario === name && call === at;
   return {
     async nextTurn(input: TurnInput, signal: AbortSignal): Promise<TurnResponse> {
@@ -67,6 +71,13 @@ export function createMockAI(scenario = 'normal', latencyMs = 120): InterviewAI 
         strengths: [{ no: nos[0]!, text: 'Trả lời đúng trọng tâm' }],
         weaknesses: nos.length > 1 ? [{ no: nos[1]!, text: 'Còn thiếu ví dụ' }] : [],
       }, nos);
+    },
+    async referenceAnswers(input: ReferenceInput, signal: AbortSignal): Promise<ReferenceResponse> {
+      refCalls++;
+      await delay(latencyMs, signal);
+      if (failOnce('ref_failed_once', refCalls, 1)) throw new AIError('upstream_error', 'Lỗi máy chủ.');
+      const nos = input.questions.map((q) => q.no);
+      return validateReference({ results: input.questions.map((q) => ({ no: q.no, referenceAnswer: `Đáp án mẫu cho câu ${q.no} do AI giả soạn.` })) }, nos);
     },
   };
 }

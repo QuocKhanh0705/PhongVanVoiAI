@@ -285,3 +285,18 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Điểm keyword lấy theo cách tính của Dashboard (`keywordScores`, 3 câu gần nhất), tính cả phiên mẫu nếu đang có.
 - Keyword trong danh sách hôm nay là link: đã có ghi chú thì mở ghi chú, chưa có thì mở form tạo ghi chú điền sẵn keyword.
 - `daysLeft` = 0 hoặc 1 hoặc 2 đều cho 1 ngày học (theo công thức `max(1, daysLeft - 1)`), nên mọi keyword còn lại là việc hôm nay.
+
+## T22. Luyện điểm yếu và đáp án tham khảo — xong
+
+**Bằng chứng**
+
+- `tests/unit/interviewMachine.test.ts` 28 test qua (thêm 7): câu bỏ qua và câu dưới 60 điểm mà lượt chấm không có đáp án thì gọi thêm một lần, chỉ gửi số câu và câu hỏi; chỉ có câu bỏ qua thì không chấm nhưng vẫn soạn đáp án; lượt chấm đã có đáp án thì không gọi thêm; bản tắt đáp án thì không gọi; lỗi thì Thử lại về đúng bước, hoặc bỏ bước này ra báo cáo không mất điểm; kiểm kết quả thiếu, thừa, rỗng; phong cách không đổi prompt chấm (đã có từ T10) và không đổi prompt đáp án.
+- `tests/e2e/weak-practice.spec.ts` 4 test qua: nút "Sao chép keyword để phỏng vấn lại" trên Dashboard chép đúng các keyword dưới 60 điểm, mỗi dòng một keyword, yếu nhất trước; dán thẳng vào ô keyword của Phần A, câu 1 hỏi đúng keyword yếu nhất (đọc từ file `.md`); báo cáo Phần A có "Đáp án tham khảo" với "AI soạn, cần kiểm lại." cho câu bỏ qua, không có cho câu 79 điểm; nạp file vào web thì trang chi tiết phiên hiện lại đáp án; soạn đáp án lỗi thì Thử lại hoặc "Bỏ qua đáp án tham khảo"; ba phong cách, mặc định Thân thiện.
+- `npm run check` → 113 passed. `npm run e2e` → 47 passed. `npm run build:interview` → 110 KB.
+- Đã chụp và xem: báo cáo Phần A có đáp án tham khảo (sáng), Dashboard có nút sao chép (tối 360).
+
+**Quyết định tự đưa ra**
+
+- Mâu thuẫn tài liệu: A-11 (`docs/01`) đòi đáp án tham khảo cho mọi câu dưới 60 điểm, còn `docs/04` mục 5 chỉ gửi câu đã trả lời đi chấm và `prompts/artifact-score.txt` chỉ đòi đáp án khi có tiêu chí từ 2 trở xuống. Với trọng số hiện tại, câu đã trả lời dưới 60 điểm luôn có tiêu chí từ 2 trở xuống, nên chỗ hở chỉ là câu bỏ qua và lúc AI quên soạn. Theo thứ tự ưu tiên (`01` trước `04`), app giữ nguyên cách chấm của `docs/04` và gọi thêm một lần (tối đa 5 câu mỗi lần) để soạn đáp án cho các câu còn thiếu. Prompt này nằm trong `src/core/interviewAI.ts` (`REFERENCE_PROMPT`) để không sửa thư mục `prompts/`. Chỉ gửi số câu và câu hỏi, không gửi câu trả lời.
+- Trang chi tiết phiên trên web hiện thêm thẻ "Đáp án tham khảo" (chữ thường, không HTML) khi file có `referenceAnswer`.
+- Nút sao chép đặt ở đầu khu "Kiến thức cần nắm lại", theo thứ tự yếu nhất trước như các thẻ.

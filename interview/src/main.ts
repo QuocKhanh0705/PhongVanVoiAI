@@ -5,7 +5,7 @@ import chatScoreTpl from '../../prompts/chat-score.txt?raw';
 import { ClaudeAI, hasClaudeRuntime, saveViaClaude, toAIError, type InterviewAI } from './ai';
 import { createMockAI } from '@mock';
 import {
-  initialState, nextScoreBatch, progress, reduce, scoreInput, turnInput, SKIP_TEXT,
+  initialState, nextRefBatch, nextScoreBatch, progress, reduce, refInput, scoreInput, turnInput, SKIP_TEXT,
   type MachineEvent, type MachineState,
 } from '../../src/core/interviewMachine';
 import { buildMarkdown } from '../../src/core/markdownWrite';
@@ -180,6 +180,20 @@ async function maybeCallAI() {
       const resp = await ai.nextTurn(turnInput(state), ac.signal);
       busy = null;
       dispatch({ type: 'TURN', response: resp, now: nowIso() });
+    } catch (e) {
+      busy = null;
+      fail(e);
+    }
+  } else if (state.phase === 'scoring' && !nextScoreBatch(state)) {
+    const batch = nextRefBatch(state);
+    if (!batch) return;
+    const ac = new AbortController();
+    busy = ac;
+    render();
+    try {
+      const resp = await ai.referenceAnswers(refInput(state, batch), ac.signal);
+      busy = null;
+      dispatch({ type: 'REFS', batch, response: resp });
     } catch (e) {
       busy = null;
       fail(e);
@@ -516,13 +530,16 @@ function saveDraftSoon() {
 
 function scoringScreen(): HTMLElement {
   const batch = nextScoreBatch(state);
-  const text = batch ? `Đang chấm câu ${batch[0]}-${batch[batch.length - 1]}...` : 'Đang tổng hợp...';
+  const refs = !batch && !!state.scoring.refs;
+  const text = batch ? `Đang chấm câu ${batch[0]}-${batch[batch.length - 1]}...` : refs ? 'Đang soạn đáp án tham khảo...' : 'Đang tổng hợp...';
   const wrap = h('main', { class: 'wrap' }, h('h1', { text: 'Đang chấm' }), h('p', { role: 'status', text }));
   if (state.phase === 'error' && state.error) {
     const code = state.error.code;
     wrap.append(h('div', { class: code === 'cancelled' ? 'banner' : 'banner banner-error', role: 'alert' },
       h('p', { text: errorText(code) || 'Đã tạm dừng chấm. Bấm Tiếp tục khi bạn sẵn sàng.' }),
-      CAPABILITY_CODES.includes(code) ? null : btn(code === 'cancelled' ? 'Tiếp tục' : 'Thử lại', () => dispatch({ type: 'RETRY' }), 'btn btn-primary')));
+      h('div', { class: 'row' },
+        CAPABILITY_CODES.includes(code) ? null : btn(code === 'cancelled' ? 'Tiếp tục' : 'Thử lại', () => dispatch({ type: 'RETRY' }), 'btn btn-primary'),
+        refs ? btn('Bỏ qua đáp án tham khảo', () => dispatch({ type: 'SKIP_REFS' }, false)) : null)));
     if (chatMode) wrap.append(chatPanel());
   }
   return wrap;

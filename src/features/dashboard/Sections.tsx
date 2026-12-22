@@ -1,7 +1,8 @@
 // Các khu vực của Dashboard.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Badge, Button, Card, KeywordChip, SelectField } from '../../ui/components';
+import { Badge, Button, Card, KeywordChip, SelectField, copyText } from '../../ui/components';
+import { useToast } from '../../ui/Toast';
 import { ChartCanvas } from '../../ui/charts';
 import { CRITERIA, type Criterion } from '../../core/scoring';
 import type { AnswerStyle, CriteriaAvg, DashboardFilter, Overview, WeakKeyword } from '../../core/dashboard';
@@ -52,7 +53,10 @@ export function StatTiles({ o, weakCount }: { o: Overview; weakCount: number }) 
 export function WeakCards({ items, hasNote }: { items: WeakKeyword[]; hasNote: (name: string) => boolean }) {
   return (
     <section className="card card-feature" aria-labelledby="weak-h" id="weak">
-      <h2 id="weak-h">Kiến thức cần nắm lại ({items.length})</h2>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 'var(--space-3)' }}>
+        <h2 id="weak-h" style={{ margin: 0 }}>Kiến thức cần nắm lại ({items.length})</h2>
+        {items.length > 0 && <CopyWeakButton names={items.map((k) => k.name)} />}
+      </div>
       {items.length === 0 ? <p style={{ margin: 0 }}>Không có keyword nào dưới 60 điểm. Giữ phong độ nhé!</p> : (
         <div className="grid-cards">
           {items.map((k) => (
@@ -203,5 +207,17 @@ export function AnswerStyleCard({ s }: { s: AnswerStyle }) {
       </dl>
       <p className="small muted" style={{ margin: 'var(--space-2) 0 0' }}>Câu trả lời trong khung chat không đo được số từ và thời gian nên không tính vào đây.</p>
     </Card>
+  );
+}
+
+/** B3-14: sao chép keyword dưới 60 điểm, mỗi dòng một keyword, yếu nhất trước, để dán vào ô Keyword ưu tiên của Phần A. */
+function CopyWeakButton({ names }: { names: string[] }) {
+  const toast = useToast();
+  return (
+    <Button size="sm" onClick={() => void copyText(names.join('\n')).then((ok) => toast(ok
+      ? { message: 'Đã sao chép keyword. Dán vào ô "Keyword ưu tiên" của phòng phỏng vấn.' }
+      : { message: 'Trình duyệt chặn sao chép.', tone: 'error' }))}>
+      Sao chép keyword để phỏng vấn lại
+    </Button>
   );
 }
