@@ -72,7 +72,7 @@ export function JobDetailPage() {
           </p>
         </Card>
 
-        <JobCountdown job={job} view={view} sessions={sessions} keywords={keywords} />
+        <JobCountdown key={job.id} job={job} notes={notes ?? []} sessions={sessions} keywords={keywords} />
 
         <div className="grid-2">
           <Card title={`Đã có (${view.has.length})`} id="has">

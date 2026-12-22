@@ -7,6 +7,7 @@ import { useToast } from '../../ui/Toast';
 import { History } from './History';
 import { SessionImporter, useSessionImporter } from './SessionImporter';
 import { buildSampleSessions } from './sampleData';
+import { TodayCard } from './TodayCard';
 import { StartInterviewDialog } from './StartInterviewDialog';
 import { AnswerStyleCard, Filters, KeywordBars, RadarCard, StatTiles, TrendCard, WeakCards } from './Sections';
 import {
@@ -61,6 +62,7 @@ export function DashboardPage() {
         </div>
         {startOpen && <StartInterviewDialog onClose={() => setStartOpen(false)} onPaste={() => importer.setPasteOpen(true)} />}
       </div>
+      <TodayCard />
       {!sessions ? <p>Đang tải...</p> : sessions.length === 0 ? (
         <Card title="Bắt đầu" className="empty" headingLevel={2}>
           <p>Chưa có buổi phỏng vấn nào. Hãy thử một buổi 5 câu, rồi nạp file kết quả vào đây.</p>

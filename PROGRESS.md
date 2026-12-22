@@ -267,3 +267,21 @@ Nhật ký làm việc của agent. Mỗi việc ghi: đã xong gì, bằng ch�
 - Thẻ đến hạn gồm cả thẻ quá hạn, hạn cũ trước, cùng hạn thì ghi chú tạo trước đứng trước.
 - Mỗi lần Nhớ hoặc Quên có thông báo lần ôn sau kèm nút Hoàn tác 5 giây (trả lại bước, hạn và mức độ thuộc cũ).
 - Đáp án hiện bằng chữ thường giữ xuống dòng, giống thẻ ghi chú.
+
+## T21. Đếm ngược và việc hôm nay — xong
+
+**Bằng chứng**
+
+- `tests/unit/countdown.test.ts` 10 test qua: chưa có ngày thì không có kế hoạch; thứ tự must trước, điểm thấp trước, chưa có điểm coi là 0, bỏ keyword có ghi chú Đã nắm; còn 0, 1, 2, 10 ngày (số ngày học và số keyword mỗi ngày); đã qua ngày (báo đã qua, không có việc hôm nay); lỡ ngày thì phần còn lại tự dồn; mọi keyword đã nắm; câu đếm ngược.
+- `tests/e2e/countdown.spec.ts` 3 test qua: nhập ngày ở trang JD, còn 10 ngày → 1 keyword mỗi ngày; Dashboard có thẻ "Việc hôm nay" với đếm ngược của JD và link tạo ghi chú; tạo ghi chú Đã nắm thì keyword rời danh sách; hôm nay phỏng vấn → mọi keyword còn lại; đã qua ngày → Dashboard không còn đếm ngược của JD; xóa ngày; sáng và tối 360 px không cuộn ngang, axe không lỗi.
+- `npm run check` → 106 passed. `npm run e2e` → 43 passed.
+- Đã chụp và xem: thẻ Đếm ngược ở trang JD (sáng 1280), Dashboard có Việc hôm nay (tối 360).
+
+**Đã làm:** `src/core/countdown.ts` (`studyPlan`, `countdownText`), thẻ Đếm ngược trong `src/features/jobs/JobCountdown.tsx`, `src/features/dashboard/TodayCard.tsx` ở đầu Dashboard.
+
+**Quyết định tự đưa ra**
+
+- Thẻ "Việc hôm nay" đứng ngay dưới tiêu đề Dashboard (docs/03 chưa nói chỗ đặt), chỉ hiện khi có ghi chú hoặc có JD còn hạn. JD gần ngày nhất đứng trước.
+- Điểm keyword lấy theo cách tính của Dashboard (`keywordScores`, 3 câu gần nhất), tính cả phiên mẫu nếu đang có.
+- Keyword trong danh sách hôm nay là link: đã có ghi chú thì mở ghi chú, chưa có thì mở form tạo ghi chú điền sẵn keyword.
+- `daysLeft` = 0 hoặc 1 hoặc 2 đều cho 1 ngày học (theo công thức `max(1, daysLeft - 1)`), nên mọi keyword còn lại là việc hôm nay.
